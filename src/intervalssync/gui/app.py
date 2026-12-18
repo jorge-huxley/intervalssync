@@ -140,14 +140,15 @@ async def _app(page: ft.Page) -> None:
         igpsport_connected, intervals_connected = await _connection_flags(
             config, store
         )
+        sync_screen = build_sync_view(
+            page,
+            config,
+            store,
+            igpsport_connected=igpsport_connected,
+            intervals_connected=intervals_connected,
+        )
         body.content = _scrollable(
-            build_sync_view(
-                page,
-                config,
-                store,
-                igpsport_connected=igpsport_connected,
-                intervals_connected=intervals_connected,
-            )
+            sync_screen.control
         )
         header_slot.content = _header()
         _update_nav()

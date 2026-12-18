@@ -84,6 +84,10 @@ class BidirectionalSyncResult:
         return self.activity_uploaded + self.workout_uploaded
 
     @property
+    def skipped_count(self) -> int:
+        return self.activity_skipped + self.workout_skipped
+
+    @property
     def failure_count(self) -> int:
         return self.activity_failed + self.workout_failed
 

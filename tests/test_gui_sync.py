@@ -40,12 +40,12 @@ def _click_sync(config):
         run_thread=lambda fn, *args: fn(*args),
     )
     store = SimpleNamespace(get=AsyncMock(return_value="offline-test-value"))
-    view = sync_view.build_sync_view(page, config, store)
+    view = sync_view.build_sync_view(page, config, store).control
     button = next(
         c
         for c in _walk(view)
         if isinstance(c, (ft.FilledButton, ft.OutlinedButton))
-        and _button_label(c) == "仅同步骑行活动"
+        and _button_label(c) == "iGPSPORT → Intervals.icu"
     )
     asyncio.run(button.on_click(None))
     return "\n".join(str(c.value) for c in _walk(view) if isinstance(c, ft.Text))
