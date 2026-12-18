@@ -1,160 +1,138 @@
 <p align="center">
-  <img src="assets/icon.png" width="120" alt="Intervals Sync logo">
+  <img src="assets/icon.png" width="120" alt="Intervals Sync 图标">
 </p>
 
 <h1 align="center">Intervals Sync</h1>
 
 <p align="center">
-  <strong>The missing intervals.icu sync tool for iGPSPORT and Bryton users.</strong>
+  <strong>为 iGPSPORT 与 Bryton 用户提供的 intervals.icu 同步工具</strong>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jorge-huxley/intervalssync?style=flat" alt="License: MIT" /></a>
-  <a href="https://github.com/jorge-huxley/intervalssync/releases"><img src="https://img.shields.io/github/v/release/jorge-huxley/intervalssync?style=flat&sort=semver" alt="GitHub release" /></a>
-  <a href="https://github.com/jorge-huxley/intervalssync/releases"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android-lightgrey?style=flat" alt="Platforms" /></a>
-  <a href="https://github.com/jorge-huxley/intervalssync/stargazers"><img src="https://img.shields.io/github/stars/jorge-huxley/intervalssync?style=flat&label=stars" alt="GitHub stars" /></a>
-
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jorge-huxley/intervalssync?style=flat" alt="MIT 许可证" /></a>
+  <a href="https://github.com/jorge-huxley/intervalssync/releases"><img src="https://img.shields.io/github/v/release/jorge-huxley/intervalssync?style=flat&sort=semver" alt="最新版本" /></a>
+  <a href="https://github.com/jorge-huxley/intervalssync/releases"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android-lightgrey?style=flat" alt="支持平台" /></a>
+  <a href="https://github.com/jorge-huxley/intervalssync/stargazers"><img src="https://img.shields.io/github/stars/jorge-huxley/intervalssync?style=flat&label=stars" alt="项目星标" /></a>
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/jorge_huxley"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi" /></a>
+  登录一次，点击同步，即可将 iGPSPORT 或 Bryton Active 中的近期骑行记录上传到 intervals.icu；也可以将 intervals.icu 日历中的计划训练推送到设备厂商平台。
+  <br>
+  免费、开源，支持 Windows、macOS 和 Android。
 </p>
 
 <p align="center">
-  Enter your credentials once, press <strong>Sync</strong>, and your latest rides from
-  <strong>iGPSPORT</strong> or <strong>Bryton Active</strong> land on <strong>intervals.icu</strong>. You can also push
-  planned workouts from intervals.icu back to iGPSPORT or Bryton Active.
-  Free and open source, for <strong>Windows</strong>, <strong>macOS</strong>, and <strong>Android</strong>.
-</p>
-
-<p align="center">
-  <a href="https://github.com/jorge-huxley/intervalssync/releases/latest">Download</a> &middot;
-  <a href="docs/AGENT.md">CLI &amp; agents</a> &middot;
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="https://github.com/lihui2110/intervalssync/releases/latest">下载</a> &middot;
+  <a href="docs/AGENT.md">命令行与自动化</a> &middot;
+  <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 ---
 
-<br>
-
 <p align="center">
-  <img src="docs/img/demo.gif" alt="Intervals Sync syncing rides to intervals.icu, skipping ones already uploaded" width="300">
+  <img src="docs/img/demo.gif" alt="将骑行记录同步到 intervals.icu 的演示" width="300">
 </p>
 
 <details>
-  <summary><b>More screenshots</b></summary>
+  <summary><b>更多界面截图</b></summary>
   <br>
   <p align="center">
-    <img src="docs/img/sync.png" alt="Sync screen" width="260">
+    <img src="docs/img/sync.png" alt="同步页面" width="260">
     &nbsp;&nbsp;
-    <img src="docs/img/settings.png" alt="Settings screen with secure credential fields" width="260">
+    <img src="docs/img/settings.png" alt="安全凭据设置页面" width="260">
   </p>
 </details>
 
-## Features
+## 功能特性
 
-- Syncs recent rides from **iGPSPORT** or **Bryton Active** to **intervals.icu** (original `.fit` files)
-- **Optional Dropbox upload** — mirror activities to a Dropbox folder from the GUI (iGPSPORT or Bryton sync)
-- **Upload workouts** — push planned cycling workouts from your intervals.icu calendar to iGPSPORT custom workouts or Bryton Active (sync to your head unit from the vendor app)
-- **Skips activities already uploaded** so re-running is safe — with an optional *force re-sync*
-- Lets you choose how many recent activities to process
-- **Workout upload window** in Settings — how many calendar days to upload (default: today only)
-- **Sets the intervals.icu sport type** after upload (e.g. Mountain Bike Ride / Gravel Ride) — iGPSPORT exports everything as a generic "Ride"
-- Optionally deletes the local `.fit` files after a successful upload
-- Stores your credentials in the **OS secure vault** (Windows Credential Manager / macOS Keychain / Android Keystore), never in a file
-- Lets you know when a newer version is available
-- **Sync zones to iGPSPORT** — push FTP, LTHR, max HR, weight, and power/HR zones from intervals.icu into your iGPSPORT profile (Settings → iGPSPORT profile, or `intervalssync sync-zones`; the app prompts on launch when thresholds differ)
-- **Headless CLI** — activity sync, workout upload, and iGPSPORT zone/threshold sync from the terminal, with JSON output and exit codes for automation and AI agents (see [CLI & automation](#cli--automation-ai-agents))
-- **China iGPSPORT region** — accounts on [app.igpsport.cn](https://app.igpsport.cn/login) use a separate API; choose **China** in Settings (or `INTERVALSSYNC_IGPSPORT_REGION=china` in the CLI)
-- **China Bryton region** — accounts created in the China-region Bryton app use a separate backend; choose **China** in Settings (or `INTERVALSSYNC_BRYTON_REGION=china` in the CLI)
+- 将 iGPSPORT 或 Bryton Active 中的近期骑行记录同步到 **intervals.icu**，上传原始 `.fit` 文件。
+- **可选 Dropbox 备份**：可在图形界面中将活动文件同步到 Dropbox 文件夹。
+- **训练课程推送**：将 intervals.icu 日历中的计划骑行训练推送到 iGPSPORT 自定义训练或 Bryton Active；之后需通过厂商手机 App 同步到码表。
+- 自动跳过已经上传过的活动，重复执行同步也不会重复上传；支持强制重新同步。
+- 可设置每次处理的近期活动数量。
+- 可在设置中指定训练课程上传日期范围（默认仅上传当天课程）。
+- 上传后可设置 intervals.icu 运动类型（例如山地骑行、Gravel）；iGPSPORT 导出的活动默认统一为“骑行”。
+- 可选择在上传成功后删除本地 `.fit` 文件。
+- 登录凭据保存在操作系统安全凭据库中：Windows Credential Manager、macOS Keychain 或 Android Keystore，不以明文写入文件。
+- 检查并提示是否有新版本。
+- **同步 iGPSPORT 训练区间**：将 intervals.icu 中的 FTP、LTHR、最大心率、体重以及功率/心率区间同步到 iGPSPORT 个人资料。可在“设置 → iGPSPORT 个人资料”中手动同步，也可在启动时检查差异。
+- **命令行模式**：支持活动同步、训练课程推送和 iGPSPORT 区间/阈值同步，可输出 JSON 并返回退出码，便于自动化调用。详见[命令行与自动化](#命令行与自动化)。
+- **iGPSPORT 中国区**：使用 [app.igpsport.cn](https://app.igpsport.cn/login) 的账号，请在设置中将地区选择为“中国”；中国区使用独立 API。
+- **Bryton 中国区**：中国区 Bryton App 注册的账号使用独立服务端，请在设置中选择“中国”地区。
 
-> Prefer the terminal, or want to help out? It's open source (Python + [Flet](https://flet.dev), MIT) — see [CONTRIBUTING.md](CONTRIBUTING.md).
+> 本项目使用 Python 和 [Flet](https://flet.dev) 构建，采用 MIT 开源许可证。欢迎通过 [CONTRIBUTING.md](CONTRIBUTING.md) 参与改进。
 
-## Download & run (Windows)
+## Windows 下载与运行
 
-1. Go to the [Releases](../../releases) page and download the latest `.zip`.
-2. Unzip it anywhere and double-click the app (e.g. `intervalssync.exe`).
-3. On first launch, open **Settings** and enter:
-   - your iGPSPORT **email** and **password** (or **phone number** for China — set region to China if you use [app.igpsport.cn](https://app.igpsport.cn/login))
-   - for Bryton Active, your **email** and **password** and the matching **region** (International or China)
-   - your intervals.icu **API key** (intervals.icu → Settings → Developer)
-4. Click **Save**, then go back and press **Sync** (or **Upload to iGPSPORT** / **Upload to Bryton** for planned sessions on your intervals.icu calendar).
+1. 前往 [Releases 发行页面](https://github.com/lihui2110/intervalssync/releases)，下载最新的 `.zip` 文件。
+2. 解压到任意目录，双击运行程序（例如 `intervalssync.exe`）。
+3. 首次启动后进入“设置”，填写：
+   - iGPSPORT 邮箱和密码；中国区账号可填写手机号，并将地区设为“中国”。
+   - 如使用 Bryton Active，填写邮箱、密码并选择对应地区（国际版或中国区）。
+   - intervals.icu API Key：登录 intervals.icu，在“Settings → Developer”中获取。
+4. 点击“保存”，返回同步页面，点击“同步活动”；如需推送计划训练，点击对应的训练课程上传入口。
 
-Your password and API key are stored in your operating system's **secure
-credential store** — Windows Credential Manager on Windows (the same vault
-Windows uses for its own logins) — never in a plain text file.
+密码和 API Key 会保存在 Windows Credential Manager 中，不会以明文形式保存在普通文件里。
 
-## Download & run (macOS)
+## macOS 下载与运行
 
-1. Go to the [Releases](../../releases) page and download the latest `macos.zip`.
-2. Unzip it and move the app to **Applications** if you want.
-3. Open the app, fill in **Settings** (same fields as above), then **Sync** or **Upload to iGPSPORT** / **Upload to Bryton**.
+1. 前往 [Releases 发行页面](https://github.com/lihui2110/intervalssync/releases)，下载最新的 `macos.zip`。
+2. 解压；如有需要，可将应用移动到“应用程序”目录。
+3. 打开应用，在“设置”中填写账号信息，然后执行同步或训练课程推送。
 
-On macOS your credentials are stored in Keychain. Release builds are not
-notarized yet, so macOS may require right-clicking the app and choosing
-**Open** the first time.
+macOS 使用 Keychain 保存凭据。目前发行版本尚未完成公证，首次打开时可能需要右键应用并选择“打开”。
 
-## Download & run (Android)
+## Android 下载与运行
 
-1. On the [Releases](../../releases) page, download the latest `.apk`.
-2. Open it on your phone. Android will ask you to allow installing from this
-   source — accept (Settings → "Install unknown apps" for your browser/files app).
-3. Open the app, fill in **Settings** (same fields as above), then **Sync** or **Upload to iGPSPORT** / **Upload to Bryton**.
+1. 前往 [Releases 发行页面](https://github.com/lihui2110/intervalssync/releases)，下载最新的 `.apk` 文件。
+2. 在手机上打开 APK。Android 可能要求允许当前浏览器或文件管理器“安装未知应用”，按系统提示授权即可。
+3. 打开应用，在“设置”中填写账号信息，然后执行活动同步或训练课程推送。
 
-On Android your credentials are stored in the **Android Keystore**. The app
-isn't on the Play Store, so the "unknown source" prompt is expected.
+Android 使用 Keystore 安全保存凭据。应用目前未上架 Google Play，因此安装时出现“未知来源”提示属于正常情况。
 
-## CLI & automation (AI agents)
+## 命令行与自动化
 
-Headless `intervalssync` CLI — sync from iGPSPORT or Bryton, upload workouts to iGPSPORT or Bryton, sync thresholds and zones to iGPSPORT, JSON on stdout. See [Agent / headless sync](docs/AGENT.md).
+无图形界面的 `intervalssync` 命令行工具支持从 iGPSPORT 或 Bryton 同步活动、向 iGPSPORT 或 Bryton 推送训练课程，以及将训练阈值和区间同步到 iGPSPORT。命令行支持 JSON 输出。详见[命令行/无界面同步说明](docs/AGENT.md)。
 
-With [uv](https://docs.astral.sh/uv/) installed, run the latest stable release
-directly from PyPI—no clone or manual upgrade required:
+安装 [uv](https://docs.astral.sh/uv/) 后，可直接运行 PyPI 上的最新稳定版，无需克隆仓库或手动升级：
 
 ```bash
 uvx --python 3.13 intervalssync@latest --version
 uvx --python 3.13 intervalssync@latest sync --json
 ```
 
-## Run from source
+## 从源码运行
 
-Requires [uv](https://docs.astral.sh/uv/).
+需要先安装 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
 uv sync
-cp .env.example .env    # optional: credentials for CLI; IGPSYNC_DROPBOX_APP_KEY for Dropbox
+cp .env.example .env    # 可选：为命令行配置凭据；Dropbox 需要 IGPSYNC_DROPBOX_APP_KEY
 uv run --env-file .env intervalssync-gui
 ```
 
-## Build the desktop apps
+## 构建桌面版本
 
 ```bash
 uv run flet build windows
 uv run flet build macos
 ```
 
-The distributables land in `build/windows/` and `build/macos/`. (Flet downloads
-the Flutter toolchain on the first build; macOS builds require a macOS host.)
+构建产物分别位于 `build/windows/` 和 `build/macos/`。首次构建时 Flet 会下载 Flutter 工具链；macOS 版本需要在 macOS 主机上构建。
 
-## Roadmap
+## 后续规划
 
-The app is built with [Flet](https://flet.dev), so the same Python code targets
-desktop and Android today, with **iOS** (`flet build ipa`) possible from the same
-code.
+项目基于 [Flet](https://flet.dev)，同一套 Python 代码目前支持桌面端和 Android；也可以基于同一代码尝试构建 iOS 版本（`flet build ipa`）。
 
-## Support
+## 支持项目
 
-Tips on [Ko-fi](https://ko-fi.com/jorge_huxley) help fund bug fixes, releases, and new features. Thank you!
+可通过 [Ko-fi](https://ko-fi.com/jorge_huxley) 支持项目维护，用于资助缺陷修复、版本发布和新功能开发。
 
-## Acknowledgements
+## 致谢
 
-This project builds on community work around iGPSPORT activity access and
-syncing:
+本项目参考并基于社区在 iGPSPORT 活动访问和同步方面的工作：
 
-- [kamikadzem22/igpsport-unoffical-api](https://github.com/kamikadzem22/igpsport-unoffical-api)
-  for documenting and exploring the unofficial iGPSPORT API.
-- [simple4wan/ride-sync](https://github.com/simple4wan/ride-sync) for prior
-  work on syncing ride activities between services (including China-region iGPSPORT).
+- [kamikadzem22/igpsport-unoffical-api](https://github.com/kamikadzem22/igpsport-unoffical-api)：iGPSPORT 非官方 API 的研究与文档。
+- [simple4wan/ride-sync](https://github.com/simple4wan/ride-sync)：不同平台之间骑行活动同步的先前工作（包括 iGPSPORT 中国区）。
 
-This app is an independent project and is not affiliated with iGPSPORT,
-intervals.icu, or the projects listed above.
+本项目为独立项目，与 iGPSPORT、intervals.icu 及上述项目均无隶属或官方合作关系。
