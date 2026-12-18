@@ -22,6 +22,27 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+      # flet-build-action v1 verifies the toolchain with
+      # `flet --version --json`, but does not install the matching flet-cli
+      # package that Flet 0.86.1 requires for that command. Pre-install it in
+      # the project environment without changing pyproject.toml or uv.lock.
+      - name: Set up uv for Flet CLI bootstrap
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          python-version: "3.13"
+
+      - name: Install matching Flet CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv sync --frozen
+          flet_version=$(uv run python -c \
+            'import importlib.metadata as metadata; print(metadata.version("flet"))')
+          flet_python=$(uv run python -c \
+            'import sys; print(sys.executable)')
+          uv pip install --python "${flet_python}" "flet-cli==${flet_version}"
+          uv run flet --version --json
+
       - name: Build Android APK with Flet
         id: build
         uses: flet-dev/flet-build-action@v1
