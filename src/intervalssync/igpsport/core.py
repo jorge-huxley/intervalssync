@@ -22,11 +22,6 @@ from typing import Callable
 
 import requests
 
-from ..dropbox_client import (
-    DEFAULT_DROPBOX_FOLDER,
-    list_dropbox_fit_names,
-    upload_to_dropbox,
-)
 from ..intervals_icu import (
     ActivityIdentities,
     ActivityUploadResult,
@@ -92,17 +87,6 @@ def external_id_for(ride_id: int) -> str:
     return f"igpsport_{ride_id}"
 
 
-def dropbox_filename_for(activity: "Activity", use_date: bool = True) -> str:
-    """Return the Dropbox filename for an activity."""
-    fallback = f"{external_id_for(activity.ride_id)}.fit"
-    if not use_date:
-        return fallback
-    start = parse_igp_start_time(activity.start_time, require_time=True)
-    if start is None:
-        return fallback
-    return f"ride-0-{start:%Y-%m-%d-%H-%M-%S}.fit"
-
-
 class SyncError(Exception):
     """Base class for errors the front-ends can show as friendly messages."""
 
@@ -125,11 +109,8 @@ class SyncResult:
     downloaded: int = 0
     uploaded: int = 0
     linked: int = 0
-    uploaded_dropbox: int = 0
     skipped: int = 0
-    skipped_dropbox: int = 0
     failed: int = 0
-    failed_dropbox: int = 0
     activities: list[Activity] = field(default_factory=list)
     activity_map: dict[str, str] = field(default_factory=dict)
     pruned_keys: list[str] = field(default_factory=list)
@@ -209,15 +190,15 @@ def list_activities(
     cfg = resolve_region(region.name if isinstance(region, IgpRegionConfig) else region)
     activities = _list_activities_query(session, max_activities, cfg)
     # The list endpoint can return only YYYY.MM.DD. Enrich the shared Activity
-    # before logging, CLI JSON, date-range checks, or Dropbox skip decisions.
+    # before logging, CLI JSON, or date-range checks.
     for activity in activities:
         if parse_igp_start_time(activity.start_time, require_time=True) is not None:
             continue
         try:
             detail = fetch_activity_detail(session, activity.ride_id, cfg)
         except (requests.RequestException, ValueError):
-            # Keep the list date for date-range checks. Dropbox uses the unique
-            # ride ID when the full timestamp is unavailable, never fake midnight.
+            # Keep the list date for date-range checks when the full timestamp
+            # is unavailable; never invent midnight.
             continue
         start_time = detail.get("startTime") or detail.get("StartTime")
         if parse_igp_start_time(start_time, require_time=True) is not None:
@@ -381,8 +362,6 @@ class SyncConfig:
     igp_password: str
     intervals_api_key: str | None
     igp_region: str = "international"
-    dropbox_refresh_token: str | None = None
-    dropbox_app_key: str | None = None
     max_activities: int = 5
     download_dir: Path = Path("downloads")
     delete_after_upload: bool = True
@@ -398,9 +377,6 @@ class SyncConfig:
     get_download_url: bool = False
     download_fit: bool = False
     upload_intervals: bool = False
-    upload_dropbox: bool = False
-    dropbox_folder: str = DEFAULT_DROPBOX_FOLDER
-    dropbox_date_filenames: bool = True
 
 
 def apply_uploaded_activity_map(
@@ -443,10 +419,7 @@ def sync(
             report(f"  • {act.ride_id} | {act.start_time} | {act.title}")
 
     needs_url = (
-        config.get_download_url
-        or config.download_fit
-        or config.upload_intervals
-        or config.upload_dropbox
+        config.get_download_url or config.download_fit or config.upload_intervals
     )
     if not needs_url:
         return result
@@ -496,54 +469,18 @@ def sync(
     if on_activity_map and (result.activity_map or result.pruned_keys):
         on_activity_map(result)
 
-    # Validate Dropbox prerequisites once, before processing any activity, so a
-    # misconfiguration fails fast instead of part-way through the loop.
-    dropbox_uploaded_names: set[str] = set()
-    if config.upload_dropbox:
-        if not config.dropbox_app_key:
-            raise SyncError("Dropbox app key is required for Dropbox upload.")
-        if not config.dropbox_refresh_token:
-            raise SyncError("Connect Dropbox in Settings before syncing.")
-
-        # Skip-tracking for Dropbox is independent of intervals.icu: list the
-        # FIT files already present in the folder so we don't re-upload them.
-        if not config.force_resync:
-            try:
-                dropbox_uploaded_names = list_dropbox_fit_names(
-                    config.dropbox_folder,
-                    config.dropbox_refresh_token,
-                    config.dropbox_app_key,
-                )
-                report(f"{len(dropbox_uploaded_names)} activities already in Dropbox.")
-            except Exception as exc:  # noqa: BLE001 — non-fatal; process all
-                report(f"⚠ Could not check Dropbox (will process all): {exc}")
-
     download_dir = Path(config.download_dir)
-
-    any_upload_enabled = config.upload_intervals or config.upload_dropbox
 
     for act in activities:
         ride_key = str(act.ride_id)
         ext = external_id_for(act.ride_id)
         fit_path = download_dir / f"{ext}.fit"
-        dropbox_filename = dropbox_filename_for(act, config.dropbox_date_filenames)
 
-        # Each target tracks its own "already there" state, so an activity can
-        # be uploaded to one target while being skipped on the other.
         intervals_needs_it = config.upload_intervals and ride_key not in intervals_skip
-        dropbox_needs_it = (
-            config.upload_dropbox and dropbox_filename not in dropbox_uploaded_names
-        )
 
         if config.upload_intervals and not intervals_needs_it:
             report(f"↷ Skipping {act.ride_id} — already on intervals.icu.")
             result.skipped += 1
-        if config.upload_dropbox and not dropbox_needs_it:
-            report(f"↷ Skipping {act.ride_id} — already in Dropbox.")
-            result.skipped_dropbox += 1
-
-        # Nothing left to do once every enabled upload target already has it.
-        if any_upload_enabled and not intervals_needs_it and not dropbox_needs_it:
             continue
 
         fit_url = act.fit_url or resolve_fit_url(session, auth_headers, act.ride_id, region)
@@ -553,9 +490,12 @@ def sync(
             continue
 
         if config.get_download_url and not (
-            config.download_fit or config.upload_intervals or config.upload_dropbox
+            config.download_fit or config.upload_intervals
         ):
             report(f"FIT URL for {act.ride_id}: {fit_url}")
+            continue
+
+        if not (config.download_fit or config.upload_intervals):
             continue
 
         report(f"Downloading {act.ride_id}…")
@@ -595,28 +535,8 @@ def sync(
                 result.failed += 1
                 intervals_ok = False
 
-        dropbox_ok = True
-        if dropbox_needs_it:
-            report(f"Uploading {act.ride_id} to Dropbox…")
-            try:
-                upload_to_dropbox(
-                    fit_path,
-                    dropbox_filename,
-                    config.dropbox_refresh_token,
-                    config.dropbox_app_key,
-                    config.dropbox_folder,
-                )
-            except Exception as exc:  # noqa: BLE001 — surface provider failures
-                dropbox_ok = False
-                result.failed_dropbox += 1
-                report(f"⚠ Dropbox upload failed for {act.ride_id}: {exc}")
-            else:
-                result.uploaded_dropbox += 1
-                report(f"✓ Uploaded {act.ride_id} to Dropbox")
-
-        # Remove the local file only once every enabled target is satisfied, so
-        # a failure on either target keeps the file for a later retry.
-        if config.delete_after_upload and any_upload_enabled and intervals_ok and dropbox_ok:
+        # Keep the file after a failed upload so it can be retried later.
+        if config.delete_after_upload and config.upload_intervals and intervals_ok:
             fit_path.unlink(missing_ok=True)
             report(f"  Removed local file {fit_path.name}")
 

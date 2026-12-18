@@ -11,15 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from ..bryton.core import SyncConfig as BrytonSyncConfig
-from ..bryton.core import SyncResult as BrytonSyncResult
-from ..bryton.core import sync as bryton_sync
-from ..bryton.workout import (
-    BrytonWorkoutUploadConfig,
-    BrytonWorkoutUploadResult,
-    apply_uploaded_bryton_workout_map,
-    upload_workouts as bryton_upload_workouts,
-)
 from ..igpsport.core import (
     SyncConfig as IgpSyncConfig,
     SyncResult as IgpSyncResult,
@@ -102,8 +93,6 @@ def build_igpsport_activity_config(
     *,
     igp_password: str,
     intervals_api_key: str | None,
-    dropbox_refresh_token: str | None,
-    dropbox_app_key: str | None,
 ) -> IgpSyncConfig:
     return IgpSyncConfig(
         uploaded_activities=dict(config.uploaded_activities),
@@ -111,8 +100,6 @@ def build_igpsport_activity_config(
         igp_password=igp_password,
         igp_region=config.igp_region,
         intervals_api_key=intervals_api_key,
-        dropbox_refresh_token=dropbox_refresh_token,
-        dropbox_app_key=dropbox_app_key,
         max_activities=config.max_activities,
         download_dir=Path(config.download_dir),
         delete_after_upload=config.delete_after_upload,
@@ -122,9 +109,6 @@ def build_igpsport_activity_config(
         get_download_url=config.step_get_download_url,
         download_fit=config.step_download_fit,
         upload_intervals=config.step_upload_intervals,
-        upload_dropbox=config.upload_dropbox,
-        dropbox_folder=config.dropbox_folder,
-        dropbox_date_filenames=config.dropbox_date_filenames,
     )
 
 
@@ -150,8 +134,6 @@ def run_igpsport_activity_sync(
     *,
     igp_password: str,
     intervals_api_key: str | None,
-    dropbox_refresh_token: str | None = None,
-    dropbox_app_key: str | None = None,
     progress: Progress | None = None,
     sync_function: Callable[..., IgpSyncResult] | None = None,
 ) -> IgpSyncResult:
@@ -161,8 +143,6 @@ def run_igpsport_activity_sync(
         config,
         igp_password=igp_password,
         intervals_api_key=intervals_api_key,
-        dropbox_refresh_token=dropbox_refresh_token,
-        dropbox_app_key=dropbox_app_key,
     )
 
     def persist_activity_map(partial_result: IgpSyncResult) -> None:
@@ -207,8 +187,6 @@ def run_bidirectional_sync(
     *,
     igp_password: str,
     intervals_api_key: str,
-    dropbox_refresh_token: str | None = None,
-    dropbox_app_key: str | None = None,
     progress: Progress | None = None,
     on_stage: StageCallback | None = None,
     activity_sync_function: Callable[..., IgpSyncResult] | None = None,
@@ -232,8 +210,6 @@ def run_bidirectional_sync(
             config,
             igp_password=igp_password,
             intervals_api_key=intervals_api_key,
-            dropbox_refresh_token=dropbox_refresh_token,
-            dropbox_app_key=dropbox_app_key,
             progress=report,
             sync_function=activity_sync_function,
         )
@@ -255,79 +231,4 @@ def run_bidirectional_sync(
         result.workout_error = str(exc)
 
     stage(STAGE_DONE)
-    return result
-
-
-def build_bryton_activity_config(
-    config: config_module.AppConfig,
-    *,
-    bryton_password: str,
-    intervals_api_key: str | None,
-    dropbox_refresh_token: str | None,
-    dropbox_app_key: str | None,
-) -> BrytonSyncConfig:
-    return BrytonSyncConfig(
-        bryton_email=config.bryton_user,
-        bryton_password=bryton_password,
-        intervals_api_key=intervals_api_key,
-        dropbox_refresh_token=dropbox_refresh_token,
-        dropbox_app_key=dropbox_app_key,
-        bryton_region=config.bryton_region,
-        max_activities=config.max_activities,
-        download_dir=Path(config.download_dir),
-        delete_after_upload=config.delete_after_upload,
-        force_resync=config.force_resync,
-        activity_type=config.activity_type,
-        list_activities=config.step_list_activities,
-        download_fit=config.step_download_fit,
-        upload_intervals=config.step_upload_intervals,
-        upload_dropbox=config.upload_dropbox,
-        dropbox_folder=config.dropbox_folder,
-        dropbox_date_filenames=config.dropbox_date_filenames,
-    )
-
-
-def run_bryton_activity_sync(
-    config: config_module.AppConfig,
-    *,
-    bryton_password: str,
-    intervals_api_key: str | None,
-    dropbox_refresh_token: str | None = None,
-    dropbox_app_key: str | None = None,
-    progress: Progress | None = None,
-    sync_function: Callable[..., BrytonSyncResult] | None = None,
-) -> BrytonSyncResult:
-    sync_function = sync_function or bryton_sync
-    sync_config = build_bryton_activity_config(
-        config,
-        bryton_password=bryton_password,
-        intervals_api_key=intervals_api_key,
-        dropbox_refresh_token=dropbox_refresh_token,
-        dropbox_app_key=dropbox_app_key,
-    )
-    return sync_function(sync_config, progress=progress)
-
-
-def run_bryton_workout_upload(
-    config: config_module.AppConfig,
-    *,
-    bryton_password: str,
-    intervals_api_key: str,
-    progress: Progress | None = None,
-    upload_function: Callable[..., BrytonWorkoutUploadResult] | None = None,
-) -> BrytonWorkoutUploadResult:
-    upload_function = upload_function or bryton_upload_workouts
-    upload_config = BrytonWorkoutUploadConfig(
-        bryton_email=config.bryton_user,
-        bryton_password=bryton_password,
-        intervals_api_key=intervals_api_key,
-        workout_days_ahead=config.workout_days_ahead,
-        uploaded_workouts=dict(config.uploaded_bryton_workouts),
-        force_resync=config.force_resync,
-        bryton_region=config.bryton_region,
-    )
-    result = upload_function(upload_config, progress=progress)
-    if result.uploaded_map or result.pruned_keys:
-        apply_uploaded_bryton_workout_map(config.uploaded_bryton_workouts, result)
-        config_module.save(config)
     return result

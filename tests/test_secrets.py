@@ -141,7 +141,10 @@ def test_macos_keychain_store_raises_other_errors():
             raise AssertionError("expected RuntimeError")
 
     asyncio.run(scenario())
+def test_removed_integration_keys_are_not_declared():
+    assert not hasattr(secrets_module, "BRYTON_PASSWORD")
+    assert not hasattr(secrets_module, "DROPBOX_REFRESH_TOKEN")
 
 
-def test_dropbox_refresh_token_key_is_declared():
-    assert secrets_module.DROPBOX_REFRESH_TOKEN == "dropbox_refresh_token"
+def test_keychain_service_uses_new_bundle_id():
+    assert secrets_module.MACOS_KEYCHAIN_SERVICE == "com.lihui2110.intervalssync"

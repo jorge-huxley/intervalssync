@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/chinese-ui-one-click-sync
+      - feature/minimal-android-app
 
 permissions:
   contents: read
@@ -107,17 +107,77 @@ jobs:
           for apk in "${apk_files[@]}"; do
             size=$(stat -c%s "${apk}")
             sha256=$(sha256sum "${apk}" | awk '{print $1}')
+            if [ "$(basename "${apk}")" != "iGPSPORT同步助手.apk" ]; then
+              echo "::error::Unexpected APK filename: ${apk}"
+              exit 1
+            fi
             if ! unzip -Z1 "${apk}" | grep -qx 'AndroidManifest.xml'; then
               echo "::error::${apk} does not contain AndroidManifest.xml"
               exit 1
             fi
+
+            aapt_bin=""
+            for candidate in \
+              /usr/local/lib/android/sdk/build-tools/*/aapt \
+              "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/aapt \
+              "${HOME}"/Android/sdk/build-tools/*/aapt; do
+              if [ -x "${candidate}" ]; then
+                aapt_bin="${candidate}"
+                break
+              fi
+            done
+            if [ -z "${aapt_bin}" ]; then
+              echo "::error::aapt was not found; cannot verify APK metadata"
+              exit 1
+            fi
+
+            expected_version=$(python3 -c \
+              'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+            badging_output="$("${aapt_bin}" dump badging "${apk}")"
+            permissions_output="$("${aapt_bin}" dump permissions "${apk}")"
+
+            if ! grep -qF "package: name='com.lihui2110.intervalssync'" \
+              <<<"${badging_output}"; then
+              echo "::error::Unexpected Android package name in ${apk}"
+              printf '%s\n' "${badging_output}" | head -10
+              exit 1
+            fi
+            if ! grep -qF "versionName='${expected_version}'" \
+              <<<"${badging_output}"; then
+              echo "::error::Unexpected versionName in ${apk}; expected ${expected_version}"
+              printf '%s\n' "${badging_output}" | head -10
+              exit 1
+            fi
+            if ! grep -qF "iGPSPORT同步助手" <<<"${badging_output}"; then
+              echo "::error::Application label is not iGPSPORT同步助手 in ${apk}"
+              printf '%s\n' "${badging_output}" | grep '^application-label' || true
+              exit 1
+            fi
+            for forbidden_permission in \
+              android.permission.MANAGE_EXTERNAL_STORAGE \
+              android.permission.READ_EXTERNAL_STORAGE \
+              android.permission.WRITE_EXTERNAL_STORAGE; do
+              if grep -qF "${forbidden_permission}" <<<"${permissions_output}"; then
+                echo "::error::Unexpected permission ${forbidden_permission} in ${apk}"
+                exit 1
+              fi
+            done
+
             echo "APK: ${apk}"
             echo "APK size: ${size} bytes"
             echo "APK SHA256: ${sha256}"
+            echo "Package: com.lihui2110.intervalssync"
+            echo "Application label: iGPSPORT同步助手"
+            echo "Version: ${expected_version}"
+            echo "Permissions:"
+            printf '%s\n' "${permissions_output}"
             {
               echo "- APK: \`${apk}\`"
               echo "- APK size: ${size} bytes"
               echo "- APK SHA256: \`${sha256}\`"
+              echo "- Package: \`com.lihui2110.intervalssync\`"
+              echo "- Application label: \`iGPSPORT同步助手\`"
+              echo "- Version: \`${expected_version}\`"
             } >> "$GITHUB_STEP_SUMMARY"
           done
 

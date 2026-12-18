@@ -18,7 +18,6 @@ def saved_config(tmp_path, monkeypatch):
         igp_user="tester",
         max_activities=7,
         download_dir=str(tmp_path),
-        stats_seeded=True,
     )
     config_module.save(config)
     return config

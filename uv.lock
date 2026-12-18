@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [[package]]
@@ -58,20 +58,6 @@ wheels = [
 ]
 
 [[package]]
-name = "dropbox"
-version = "12.0.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "requests" },
-    { name = "six" },
-    { name = "stone" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/9e/56/ac085f58e8e0d0bcafdf98c2605e454ac946e3d0c72679669ae112dc30be/dropbox-12.0.2.tar.gz", hash = "sha256:50057fd5ad5fcf047f542dfc6747a896e7ef982f1b5f8500daf51f3abd609962", size = 560236, upload-time = "2024-06-03T16:45:30.448Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/2d/de/95d8204d9a20fbdb353c5f8e4229b0fcb90f22b96f8246ff1f47c8a45fd5/dropbox-12.0.2-py3-none-any.whl", hash = "sha256:c5b7e9c2668adb6b12dcecd84342565dc50f7d35ab6a748d155cb79040979d1c", size = 572076, upload-time = "2024-06-03T16:45:28.153Z" },
-]
-
-[[package]]
 name = "flet"
 version = "0.86.1"
 source = { registry = "https://pypi.org/simple" }
@@ -87,18 +73,6 @@ wheels = [
 ]
 
 [[package]]
-name = "flet-permission-handler"
-version = "0.86.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "flet" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/93/51/972480e56c6bf26146cc2fafbd0fcf1566e3b4cac4f12be7d16e57172f87/flet_permission_handler-0.86.1.tar.gz", hash = "sha256:85b1bb9b0945ef1b35e302a3303d63a56384323858d9bc7b87969f2d90ce92e8", size = 12249, upload-time = "2026-07-17T16:00:29.619Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d1/6c/6e6db9f68b25b4058bfd2f51a4b121a2813eaed4bf660f7b88a478ab7e1a/flet_permission_handler-0.86.1-py3-none-any.whl", hash = "sha256:7a31ce3ef61ae7074a53d2e97aa87530db928b45e1b1a0acc68efd72ee5fe5ac", size = 13555, upload-time = "2026-07-17T16:00:28.8Z" },
-]
-
-[[package]]
 name = "flet-secure-storage"
 version = "0.86.1"
 source = { registry = "https://pypi.org/simple" }
@@ -108,15 +82,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b9/99/0aa0e375012e7f06ae1b2bea33971eca3080bed607249bfac206572f86ca/flet_secure_storage-0.86.1.tar.gz", hash = "sha256:aad15699360c2a359131662653b9e0f390b7fe7dadbce4ece87e525cc5e745b5", size = 15697, upload-time = "2026-07-17T16:00:33.864Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fc/d2/439c77b0a54ea9b485250b6b0d7bc3d351853f16f44be68c79bf49bb2683/flet_secure_storage-0.86.1-py3-none-any.whl", hash = "sha256:f849bcc72ef7c2ddf57065a0c4140a35486e78b09c85cd246906995d42d7ec1b", size = 16550, upload-time = "2026-07-17T16:00:33.059Z" },
-]
-
-[[package]]
-name = "garmin-fit-sdk"
-version = "21.208.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3d/bb/e4ff8a3d0d60113bc1ca6602c9f1facfe18b9dc8182a8212549290f54d68/garmin_fit_sdk-21.208.0.tar.gz", hash = "sha256:f8ec08c409729650e0084720c65c35f871c53c63d40ed7c5607b4165e0d91143", size = 151316, upload-time = "2026-06-16T17:53:10.274Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/7e/120bd93c52ec17b1e4b3903dcafbb6e80ecf856c49f8861517193a354906/garmin_fit_sdk-21.208.0-py3-none-any.whl", hash = "sha256:82ea1ed322dd5d68d7484b71ca76f301ae4b837b98396a00819f4fc3672fddc0", size = 166821, upload-time = "2026-06-16T17:53:08.74Z" },
 ]
 
 [[package]]
@@ -176,18 +141,13 @@ wheels = [
 
 [[package]]
 name = "intervalssync"
-version = "0.0.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
-    { name = "dropbox" },
     { name = "flet" },
-    { name = "flet-permission-handler" },
     { name = "flet-secure-storage" },
-    { name = "garmin-fit-sdk" },
-    { name = "packaging" },
     { name = "platformdirs" },
     { name = "requests" },
-    { name = "websocket-client" },
 ]
 
 [package.dev-dependencies]
@@ -197,15 +157,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dropbox", specifier = ">=12.0.2" },
     { name = "flet", specifier = "==0.86.1" },
-    { name = "flet-permission-handler", specifier = "==0.86.1" },
     { name = "flet-secure-storage", specifier = "==0.86.1" },
-    { name = "garmin-fit-sdk", specifier = ">=21.208.0" },
-    { name = "packaging", specifier = ">=26.2" },
     { name = "platformdirs", specifier = ">=4.0" },
     { name = "requests", specifier = ">=2.33.1" },
-    { name = "websocket-client", specifier = ">=1.8.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -262,15 +217,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f9/e2/3e91f31a7d2b083fe6ef3fa267035b518369d9511ffab804f839851d2779/pluggy-1.6.0.tar.gz", hash = "sha256:7dcc130b76258d33b90f61b658791dede3486c3e6bfb003ee5c9bfb396dd22f3", size = 69412, upload-time = "2025-05-15T12:30:07.975Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/54/20/4d324d65cc6d9205fabedc306948156824eb9f0ee1633355a8f7ec5c66bf/pluggy-1.6.0-py3-none-any.whl", hash = "sha256:e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746", size = 20538, upload-time = "2025-05-15T12:30:06.134Z" },
-]
-
-[[package]]
-name = "ply"
-version = "3.11"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e5/69/882ee5c9d017149285cab114ebeab373308ef0f874fcdac9beb90e0ac4da/ply-3.11.tar.gz", hash = "sha256:00c7c1aaa88358b9c765b6d3000c6eec0ba42abca5351b095321aef446081da3", size = 159130, upload-time = "2018-02-15T19:01:31.097Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/58/35da89ee790598a0700ea49b2a66594140f44dec458c07e8e3d4979137fc/ply-3.11-py2.py3-none-any.whl", hash = "sha256:096f9b8350b65ebd2fd1346b12452efe5b9607f7482813ffca50c22722a807ce", size = 49567, upload-time = "2018-02-15T19:01:27.172Z" },
 ]
 
 [[package]]
@@ -335,32 +281,10 @@ wheels = [
 ]
 
 [[package]]
-name = "stone"
-version = "3.3.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "ply" },
-    { name = "six" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/99/6f/ef25bbc1aefeb9c905d527f1d3cd3f41f22f40566d33001b8bb14ae0cdaf/stone-3.3.1.tar.gz", hash = "sha256:4ef0397512f609757975f7ec09b35639d72ba7e3e17ce4ddf399578346b4cb50", size = 190888, upload-time = "2022-01-25T21:32:16.729Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/5c/92/d0c83f63d3518e5f0b8a311937c31347349ec9a47b209ddc17f7566f58fc/stone-3.3.1-py3-none-any.whl", hash = "sha256:e15866fad249c11a963cce3bdbed37758f2e88c8ff4898616bc0caeb1e216047", size = 162257, upload-time = "2022-01-25T21:32:15.155Z" },
-]
-
-[[package]]
 name = "urllib3"
 version = "2.6.3"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c7/24/5f1b3bdffd70275f6661c76461e25f024d5a38a46f04aaca912426a2b1d3/urllib3-2.6.3.tar.gz", hash = "sha256:1b62b6884944a57dbe321509ab94fd4d3b307075e0c2eae991ac71ee15ad38ed", size = 435556, upload-time = "2026-01-07T16:24:43.925Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/39/08/aaaad47bc4e9dc8c725e68f9d04865dbcb2052843ff09c97b08904852d84/urllib3-2.6.3-py3-none-any.whl", hash = "sha256:bf272323e553dfb2e87d9bfd225ca7b0f467b919d7bbd355436d3fd37cb0acd4", size = 131584, upload-time = "2026-01-07T16:24:42.685Z" },
-]
-
-[[package]]
-name = "websocket-client"
-version = "1.9.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2c/41/aa4bf9664e4cda14c3b39865b12251e8e7d239f4cd0e3cc1b6c2ccde25c1/websocket_client-1.9.0.tar.gz", hash = "sha256:9e813624b6eb619999a97dc7958469217c3176312b3a16a4bd1bc7e08a46ec98", size = 70576, upload-time = "2025-10-07T21:16:36.495Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/34/db/b10e48aa8fff7407e67470363eac595018441cf32d5e1001567a7aeba5d2/websocket_client-1.9.0-py3-none-any.whl", hash = "sha256:af248a825037ef591efbf6ed20cc5faa03d3b47b9e5a2230a529eeee1c1fc3ef", size = 82616, upload-time = "2025-10-07T21:16:34.951Z" },
 ]

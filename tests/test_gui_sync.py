@@ -55,9 +55,8 @@ def _click_sync(config):
 def saved_config(tmp_path, monkeypatch):
     monkeypatch.setattr(config_module, "CONFIG_DIR", tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_PATH", tmp_path / "config.json")
-    monkeypatch.setattr(sync_view, "get_dropbox_app_key", lambda: None)
     config = config_module.AppConfig(
-        igp_user="offline-test", download_dir=str(tmp_path), stats_seeded=True
+        igp_user="offline-test", download_dir=str(tmp_path)
     )
     config_module.save(config)
     return config
@@ -81,7 +80,6 @@ def test_gui_remembers_link_after_restart(saved_config, monkeypatch):
     assert "上传成功 0，已存在或跳过 1，失败 0" in _click_sync(saved_config)
     reloaded = config_module.load()
     assert reloaded.uploaded_activities == {"123": "existing-activity"}
-    assert reloaded.lifetime_activities_uploaded == 0
 
     assert "上传成功 0，已存在或跳过 1，失败 0" in _click_sync(reloaded)
     assert resolve.call_count == download.call_count == upload.call_count == 1

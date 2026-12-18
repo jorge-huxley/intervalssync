@@ -1,8 +1,7 @@
-"""Headless CLI for syncing activities to intervals.icu.
+"""Headless CLI for syncing between iGPSPORT and intervals.icu.
 
-Supports multiple activity sources (iGPSPORT, Bryton). Credentials are read
-from a .env file; progress goes to stderr; structured results go to stdout with
---json.
+Credentials are read from a .env file; progress goes to stderr; structured
+results go to stdout with --json.
 """
 
 from __future__ import annotations
@@ -13,27 +12,11 @@ import sys
 from pathlib import Path
 
 from .. import __version__
-from ..bryton.core import SyncConfig as BrytonSyncConfig
-from ..bryton.core import SyncResult as BrytonSyncResult
-from ..bryton.core import sync as bryton_sync
-from ..bryton.exceptions import BrytonSyncError
 from ..igpsport.core import SyncConfig as IgpSyncConfig
 from ..igpsport.core import SyncError as IgpSyncError
 from ..igpsport.core import SyncResult as IgpSyncResult
 from ..igpsport.core import apply_uploaded_activity_map
 from ..igpsport.core import sync as igpsport_sync
-from ..igpsport.profile_sync import (
-    ProfileSyncConfig,
-    ProfileSyncResult,
-    result_payload as profile_sync_result_payload,
-    sync_profile_zones,
-)
-from ..bryton.workout import (
-    BrytonWorkoutUploadConfig,
-    BrytonWorkoutUploadResult,
-    apply_uploaded_bryton_workout_map,
-    upload_workouts as bryton_upload_workouts,
-)
 from ..igpsport.workout import (
     WorkoutUploadConfig,
     WorkoutUploadResult,
@@ -41,14 +24,14 @@ from ..igpsport.workout import (
     upload_workouts,
 )
 from . import config as cli_config_module
-from .env import ActivitySource, CliConfigError, load_credentials, resolve_env_path
+from .env import CliConfigError, load_credentials, resolve_env_path
 
 EXIT_OK = 0
 EXIT_SYNC_ERROR = 1
 EXIT_CONFIG_ERROR = 2
 
 
-def _build_igpsport_sync_config(
+def _build_sync_config(
     credentials,
     config: cli_config_module.CliConfig,
     *,
@@ -66,7 +49,9 @@ def _build_igpsport_sync_config(
         max_activities=max_activities if max_activities is not None else config.max_activities,
         download_dir=Path(download_dir or config.download_dir),
         delete_after_upload=(
-            delete_after_upload if delete_after_upload is not None else config.delete_after_upload
+            delete_after_upload
+            if delete_after_upload is not None
+            else config.delete_after_upload
         ),
         force_resync=force_resync if force_resync is not None else config.force_resync,
         uploaded_activities=dict(config.uploaded_activities),
@@ -75,39 +60,12 @@ def _build_igpsport_sync_config(
         get_download_url=True,
         download_fit=True,
         upload_intervals=True,
-        upload_dropbox=False,
     )
 
 
-def _build_bryton_sync_config(
-    credentials,
-    config: cli_config_module.CliConfig,
-    *,
-    max_activities: int | None,
-    force_resync: bool | None,
-    activity_type: str | None,
-    download_dir: str | None,
-    delete_after_upload: bool | None,
-) -> BrytonSyncConfig:
-    return BrytonSyncConfig(
-        bryton_email=credentials.bryton_email,
-        bryton_password=credentials.bryton_password,
-        intervals_api_key=credentials.intervals_api_key,
-        bryton_region=credentials.bryton_region,
-        max_activities=max_activities if max_activities is not None else config.max_activities,
-        download_dir=Path(download_dir or config.download_dir),
-        delete_after_upload=(
-            delete_after_upload if delete_after_upload is not None else config.delete_after_upload
-        ),
-        force_resync=force_resync if force_resync is not None else config.force_resync,
-        activity_type=activity_type if activity_type is not None else config.activity_type,
-        list_activities=True,
-        download_fit=True,
-        upload_intervals=True,
-    )
-
-
-def _igpsport_result_payload(result: IgpSyncResult, *, ok: bool, error: str | None = None) -> dict:
+def _result_payload(
+    result: IgpSyncResult, *, ok: bool, error: str | None = None
+) -> dict:
     payload = {
         "ok": ok,
         "source": "igpsport",
@@ -132,46 +90,14 @@ def _igpsport_result_payload(result: IgpSyncResult, *, ok: bool, error: str | No
     return payload
 
 
-def _bryton_result_payload(result: BrytonSyncResult, *, ok: bool, error: str | None = None) -> dict:
-    payload = {
-        "ok": ok,
-        "source": "bryton",
-        "listed": result.listed,
-        "uploaded": result.uploaded,
-        "skipped": result.skipped,
-        "failed": result.failed,
-        "downloaded": result.downloaded,
-        "activities": [
-            {
-                "activity_id": act.activity_id,
-                "title": act.title,
-                "start_time": act.start_time,
-            }
-            for act in result.activities
-        ],
-    }
-    if error is not None:
-        payload["error"] = error
-    return payload
-
-
 def _emit_json(payload: dict) -> None:
     print(json.dumps(payload, indent=2))
 
 
-def _emit_igpsport_text_summary(result: IgpSyncResult) -> None:
+def _emit_text_summary(result: IgpSyncResult) -> None:
     print(
         f"Done — uploaded {result.uploaded}, "
         f"linked {result.linked}, "
-        f"downloaded {result.downloaded}, "
-        f"skipped {result.skipped}, "
-        f"failed {result.failed}."
-    )
-
-
-def _emit_bryton_text_summary(result: BrytonSyncResult) -> None:
-    print(
-        f"Done — uploaded {result.uploaded}, "
         f"downloaded {result.downloaded}, "
         f"skipped {result.skipped}, "
         f"failed {result.failed}."
@@ -191,43 +117,24 @@ def _build_workout_upload_config(
         intervals_api_key=credentials.intervals_api_key,
         igp_region=credentials.igp_region,
         workout_days_ahead=(
-            workout_days_ahead if workout_days_ahead is not None else config.workout_days_ahead
+            workout_days_ahead
+            if workout_days_ahead is not None
+            else config.workout_days_ahead
         ),
         uploaded_workouts=dict(config.uploaded_workouts),
         force_resync=force_resync if force_resync is not None else config.force_resync,
     )
 
 
-def _build_bryton_workout_upload_config(
-    credentials,
-    config: cli_config_module.CliConfig,
-    *,
-    workout_days_ahead: int | None,
-    force_resync: bool | None,
-) -> BrytonWorkoutUploadConfig:
-    return BrytonWorkoutUploadConfig(
-        bryton_email=credentials.bryton_email,
-        bryton_password=credentials.bryton_password,
-        intervals_api_key=credentials.intervals_api_key,
-        bryton_region=credentials.bryton_region,
-        workout_days_ahead=(
-            workout_days_ahead if workout_days_ahead is not None else config.workout_days_ahead
-        ),
-        uploaded_workouts=dict(config.uploaded_bryton_workouts),
-        force_resync=force_resync if force_resync is not None else config.force_resync,
-    )
-
-
 def _workout_result_payload(
-    result: WorkoutUploadResult | BrytonWorkoutUploadResult,
+    result: WorkoutUploadResult,
     *,
     ok: bool,
-    source: str = "igpsport",
     error: str | None = None,
 ) -> dict:
     payload = {
         "ok": ok,
-        "source": source,
+        "source": "igpsport",
         "listed": result.listed,
         "uploaded": result.uploaded,
         "skipped": result.skipped,
@@ -239,7 +146,7 @@ def _workout_result_payload(
     return payload
 
 
-def _emit_workout_text_summary(result: WorkoutUploadResult | BrytonWorkoutUploadResult) -> None:
+def _emit_workout_text_summary(result: WorkoutUploadResult) -> None:
     print(
         f"Done — uploaded {result.uploaded}, "
         f"skipped {result.skipped}, "
@@ -248,47 +155,41 @@ def _emit_workout_text_summary(result: WorkoutUploadResult | BrytonWorkoutUpload
     )
 
 
-def _source_from_args(args: argparse.Namespace) -> ActivitySource:
-    return args.source
-
-
 def cmd_check(args: argparse.Namespace) -> int:
     config = cli_config_module.load()
-    source = _source_from_args(args)
     try:
         env_path = resolve_env_path(
             env_file=Path(args.env_file) if args.env_file else None,
             config_env_file=config.env_file or None,
         )
-        load_credentials(env_path, source=source)
+        load_credentials(env_path)
     except CliConfigError as exc:
         if args.json:
-            _emit_json({"ok": False, "source": source, "error": str(exc)})
+            _emit_json({"ok": False, "source": "igpsport", "error": str(exc)})
         else:
             print(exc, file=sys.stderr)
         return EXIT_CONFIG_ERROR
 
     if args.json:
-        _emit_json({"ok": True, "source": source, "env_file": str(env_path)})
+        _emit_json({"ok": True, "source": "igpsport", "env_file": str(env_path)})
     else:
-        print(f"Credentials OK for {source} ({env_path})")
+        print(f"Credentials OK for igpsport ({env_path})")
     return EXIT_OK
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
     config = cli_config_module.load()
     use_json = args.json
-    source = _source_from_args(args)
 
     try:
         env_path = resolve_env_path(
             env_file=Path(args.env_file) if args.env_file else None,
             config_env_file=config.env_file or None,
         )
-        credentials = load_credentials(env_path, source=source)
+        credentials = load_credentials(env_path)
     except CliConfigError as exc:
         if use_json:
-            _emit_json({"ok": False, "source": source, "error": str(exc)})
+            _emit_json({"ok": False, "source": "igpsport", "error": str(exc)})
         else:
             print(exc, file=sys.stderr)
         return EXIT_CONFIG_ERROR
@@ -298,39 +199,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
     def progress(message: str) -> None:
         print(message, file=sys.stderr)
 
-    if source == "bryton":
-        sync_config = _build_bryton_sync_config(
-            credentials,
-            config,
-            max_activities=args.max_activities,
-            force_resync=True if args.force_resync else None,
-            activity_type=args.activity_type,
-            download_dir=args.download_dir,
-            delete_after_upload=delete_after_upload,
-        )
-        try:
-            result = bryton_sync(sync_config, progress=progress)
-        except BrytonSyncError as exc:
-            if use_json:
-                _emit_json(_bryton_result_payload(BrytonSyncResult(), ok=False, error=str(exc)))
-            else:
-                print(f"✗ {exc}", file=sys.stderr)
-            return EXIT_SYNC_ERROR
-        except Exception as exc:  # noqa: BLE001
-            if use_json:
-                _emit_json(_bryton_result_payload(BrytonSyncResult(), ok=False, error=str(exc)))
-            else:
-                print(f"✗ Unexpected error: {exc}", file=sys.stderr)
-            return EXIT_SYNC_ERROR
-
-        ok = result.failed == 0
-        if use_json:
-            _emit_json(_bryton_result_payload(result, ok=ok))
-        else:
-            _emit_bryton_text_summary(result)
-        return EXIT_OK if ok else EXIT_SYNC_ERROR
-
-    sync_config = _build_igpsport_sync_config(
+    sync_config = _build_sync_config(
         credentials,
         config,
         max_activities=args.max_activities,
@@ -339,6 +208,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
         download_dir=args.download_dir,
         delete_after_upload=delete_after_upload,
     )
+
     def persist_activity_map(partial_result: IgpSyncResult) -> None:
         apply_uploaded_activity_map(config.uploaded_activities, partial_result)
         cli_config_module.save(config)
@@ -349,13 +219,13 @@ def cmd_sync(args: argparse.Namespace) -> int:
         )
     except IgpSyncError as exc:
         if use_json:
-            _emit_json(_igpsport_result_payload(IgpSyncResult(), ok=False, error=str(exc)))
+            _emit_json(_result_payload(IgpSyncResult(), ok=False, error=str(exc)))
         else:
             print(f"✗ {exc}", file=sys.stderr)
         return EXIT_SYNC_ERROR
     except Exception as exc:  # noqa: BLE001
         if use_json:
-            _emit_json(_igpsport_result_payload(IgpSyncResult(), ok=False, error=str(exc)))
+            _emit_json(_result_payload(IgpSyncResult(), ok=False, error=str(exc)))
         else:
             print(f"✗ Unexpected error: {exc}", file=sys.stderr)
         return EXIT_SYNC_ERROR
@@ -366,9 +236,9 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
     ok = result.failed == 0
     if use_json:
-        _emit_json(_igpsport_result_payload(result, ok=ok))
+        _emit_json(_result_payload(result, ok=ok))
     else:
-        _emit_igpsport_text_summary(result)
+        _emit_text_summary(result)
 
     return EXIT_OK if ok else EXIT_SYNC_ERROR
 
@@ -376,64 +246,22 @@ def cmd_sync(args: argparse.Namespace) -> int:
 def cmd_upload_workouts(args: argparse.Namespace) -> int:
     config = cli_config_module.load()
     use_json = args.json
-    source = args.source
 
     try:
         env_path = resolve_env_path(
             env_file=Path(args.env_file) if args.env_file else None,
             config_env_file=config.env_file or None,
         )
-        credentials = load_credentials(env_path, source=source)
+        credentials = load_credentials(env_path)
     except CliConfigError as exc:
         if use_json:
-            _emit_json({"ok": False, "source": source, "error": str(exc)})
+            _emit_json({"ok": False, "source": "igpsport", "error": str(exc)})
         else:
             print(exc, file=sys.stderr)
         return EXIT_CONFIG_ERROR
 
     def progress(message: str) -> None:
         print(message, file=sys.stderr)
-
-    if source == "bryton":
-        upload_config = _build_bryton_workout_upload_config(
-            credentials,
-            config,
-            workout_days_ahead=args.workout_days_ahead,
-            force_resync=True if args.force_resync else None,
-        )
-        try:
-            result = bryton_upload_workouts(upload_config, progress=progress)
-        except BrytonSyncError as exc:
-            if use_json:
-                _emit_json(
-                    _workout_result_payload(
-                        BrytonWorkoutUploadResult(), ok=False, source=source, error=str(exc)
-                    )
-                )
-            else:
-                print(f"✗ {exc}", file=sys.stderr)
-            return EXIT_SYNC_ERROR
-        except Exception as exc:  # noqa: BLE001
-            if use_json:
-                _emit_json(
-                    _workout_result_payload(
-                        BrytonWorkoutUploadResult(), ok=False, source=source, error=str(exc)
-                    )
-                )
-            else:
-                print(f"✗ Unexpected error: {exc}", file=sys.stderr)
-            return EXIT_SYNC_ERROR
-
-        if result.uploaded_map or result.pruned_keys:
-            apply_uploaded_bryton_workout_map(config.uploaded_bryton_workouts, result)
-            cli_config_module.save(config)
-
-        ok = result.failed == 0
-        if use_json:
-            _emit_json(_workout_result_payload(result, ok=ok, source=source))
-        else:
-            _emit_workout_text_summary(result)
-        return EXIT_OK if ok else EXIT_SYNC_ERROR
 
     upload_config = _build_workout_upload_config(
         credentials,
@@ -447,9 +275,7 @@ def cmd_upload_workouts(args: argparse.Namespace) -> int:
     except IgpSyncError as exc:
         if use_json:
             _emit_json(
-                _workout_result_payload(
-                    WorkoutUploadResult(), ok=False, source=source, error=str(exc)
-                )
+                _workout_result_payload(WorkoutUploadResult(), ok=False, error=str(exc))
             )
         else:
             print(f"✗ {exc}", file=sys.stderr)
@@ -457,9 +283,7 @@ def cmd_upload_workouts(args: argparse.Namespace) -> int:
     except Exception as exc:  # noqa: BLE001
         if use_json:
             _emit_json(
-                _workout_result_payload(
-                    WorkoutUploadResult(), ok=False, source=source, error=str(exc)
-                )
+                _workout_result_payload(WorkoutUploadResult(), ok=False, error=str(exc))
             )
         else:
             print(f"✗ Unexpected error: {exc}", file=sys.stderr)
@@ -471,74 +295,11 @@ def cmd_upload_workouts(args: argparse.Namespace) -> int:
 
     ok = result.failed == 0
     if use_json:
-        _emit_json(_workout_result_payload(result, ok=ok, source=source))
+        _emit_json(_workout_result_payload(result, ok=ok))
     else:
         _emit_workout_text_summary(result)
 
     return EXIT_OK if ok else EXIT_SYNC_ERROR
-
-
-def cmd_sync_zones(args: argparse.Namespace) -> int:
-    config = cli_config_module.load()
-    use_json = args.json
-
-    try:
-        env_path = resolve_env_path(
-            env_file=Path(args.env_file) if args.env_file else None,
-            config_env_file=config.env_file or None,
-        )
-        credentials = load_credentials(env_path, source="igpsport")
-    except CliConfigError as exc:
-        if use_json:
-            _emit_json({"ok": False, "source": "igpsport", "error": str(exc)})
-        else:
-            print(exc, file=sys.stderr)
-        return EXIT_CONFIG_ERROR
-
-    sync_config = ProfileSyncConfig(
-        igp_user=credentials.igp_user,
-        igp_password=credentials.igp_password,
-        intervals_api_key=credentials.intervals_api_key,
-        igp_region=credentials.igp_region,
-        sport=args.sport,
-    )
-
-    def progress(message: str) -> None:
-        print(message, file=sys.stderr)
-
-    try:
-        result = sync_profile_zones(sync_config, progress=progress)
-    except IgpSyncError as exc:
-        if use_json:
-            _emit_json(profile_sync_result_payload(ProfileSyncResult(None, None), ok=False, error=str(exc)))
-        else:
-            print(f"✗ {exc}", file=sys.stderr)
-        return EXIT_SYNC_ERROR
-    except Exception as exc:  # noqa: BLE001
-        if use_json:
-            _emit_json(profile_sync_result_payload(ProfileSyncResult(None, None), ok=False, error=str(exc)))
-        else:
-            print(f"✗ Unexpected error: {exc}", file=sys.stderr)
-        return EXIT_SYNC_ERROR
-
-    if use_json:
-        _emit_json(profile_sync_result_payload(result, ok=True))
-    else:
-        summary = profile_sync_result_payload(result, ok=True)
-        print(
-            f"Done — FTP {summary.get('ftp')}, LTHR {summary.get('lthr')}, "
-            f"MHR {summary.get('mhr')} synced to iGPSPORT."
-        )
-    return EXIT_OK
-
-
-def _add_source_arg(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--source",
-        choices=("igpsport", "bryton"),
-        default="igpsport",
-        help="Activity source (default: igpsport).",
-    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -556,7 +317,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="intervalssync",
-        description="Sync cycling activities to intervals.icu from iGPSPORT or Bryton Active.",
+        description="Sync cycling activities and planned workouts between iGPSPORT and intervals.icu.",
     )
     parser.add_argument(
         "--version",
@@ -572,15 +333,13 @@ def _build_parser() -> argparse.ArgumentParser:
         parents=[common],
         help="Validate credentials in the .env file (no network).",
     )
-    _add_source_arg(check_parser)
     check_parser.set_defaults(func=cmd_check)
 
     sync_parser = subparsers.add_parser(
         "sync",
         parents=[common],
-        help="Download recent rides and upload to intervals.icu.",
+        help="Download recent iGPSPORT rides and upload them to intervals.icu.",
     )
-    _add_source_arg(sync_parser)
     sync_parser.add_argument(
         "--max-activities",
         type=int,
@@ -612,9 +371,8 @@ def _build_parser() -> argparse.ArgumentParser:
     upload_workouts_parser = subparsers.add_parser(
         "upload-workouts",
         parents=[common],
-        help="Upload planned workouts from intervals.icu to iGPSPORT or Bryton.",
+        help="Upload planned workouts from intervals.icu to iGPSPORT.",
     )
-    _add_source_arg(upload_workouts_parser)
     upload_workouts_parser.add_argument(
         "--workout-days-ahead",
         type=int,
@@ -624,22 +382,9 @@ def _build_parser() -> argparse.ArgumentParser:
     upload_workouts_parser.add_argument(
         "--force-resync",
         action="store_true",
-        help="Re-upload workouts even if already on the target device platform.",
+        help="Re-upload workouts even if already on iGPSPORT.",
     )
     upload_workouts_parser.set_defaults(func=cmd_upload_workouts)
-
-    sync_zones_parser = subparsers.add_parser(
-        "sync-zones",
-        parents=[common],
-        help="Push FTP, LTHR, max HR, weight, and zones from intervals.icu to iGPSPORT.",
-    )
-    sync_zones_parser.add_argument(
-        "--sport",
-        default="Ride",
-        metavar="TYPE",
-        help='intervals.icu sport-settings key (default: "Ride").',
-    )
-    sync_zones_parser.set_defaults(func=cmd_sync_zones)
 
     return parser
 

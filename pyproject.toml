@@ -1,32 +1,27 @@
 [project]
 name = "intervalssync"
-# Placeholder. The real version comes from the git tag, injected by CI at build
-# time (see .github/workflows/release.yml). Local/dev builds report 0.0.0+dev.
-version = "0.0.0"
-description = "Sync cycling activities from iGPSPORT or Bryton Active to intervals.icu"
+# The release workflow still stamps the git tag into package builds. This is
+# the runtime baseline for branch and manual APK builds.
+version = "1.0.0"
+description = "iGPSPORT 与 intervals.icu 双向同步助手"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "dropbox>=12.0.2",
     # Pin exact: `flet build` resolves deps from pyproject (not uv.lock). A
     # newer Python `flet` with an older Flutter client (or vice versa) breaks
     # the wire protocol and the packaged app stays on a black screen.
     "flet==0.86.1",
-    "flet-permission-handler==0.86.1",
     "flet-secure-storage==0.86.1",
-    "garmin-fit-sdk>=21.208.0",
-    "packaging>=26.2",
     "platformdirs>=4.0",
     "requests>=2.33.1",
-    "websocket-client>=1.8.0",
 ]
 
 [project.urls]
-Homepage = "https://github.com/jorge-huxley/intervalssync"
-Repository = "https://github.com/jorge-huxley/intervalssync"
-Issues = "https://github.com/jorge-huxley/intervalssync/issues"
+Homepage = "https://github.com/lihui2110/intervalssync"
+Repository = "https://github.com/lihui2110/intervalssync"
+Issues = "https://github.com/lihui2110/intervalssync/issues"
 
 [project.scripts]
 intervalssync = "intervalssync.cli:main"
@@ -50,17 +45,14 @@ packages = ["src/intervalssync"]
 
 [tool.flet]
 # Used by `flet build`. The product name shown to end users.
-product = "Intervals Sync"
-company = "intervalssync"
+product = "iGPSPORT同步助手"
+# Name of the APK/executable on disk (without extension).
+artifact = "iGPSPORT同步助手"
+company = "lihui2110"
 # Reverse-DNS app identifier (Android package / iOS bundle id). No hyphens
 # allowed in the segments. Change if you fork.
-bundle_id = "io.github.jorgehuxley.intervalssync"
+bundle_id = "com.lihui2110.intervalssync"
 
 # Android permissions baked into AndroidManifest.xml by `flet build apk`.
-# MANAGE_EXTERNAL_STORAGE ("all files access") + the legacy storage perms let
-# users opt into saving downloads to the public Downloads folder.
 [tool.flet.android.permission]
 "android.permission.INTERNET" = true
-"android.permission.MANAGE_EXTERNAL_STORAGE" = true
-"android.permission.READ_EXTERNAL_STORAGE" = true
-"android.permission.WRITE_EXTERNAL_STORAGE" = true

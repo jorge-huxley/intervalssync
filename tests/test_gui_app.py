@@ -1,29 +1,26 @@
 from __future__ import annotations
 
+import asyncio
+
 import flet as ft
 
 from intervalssync.gui import app
+from intervalssync.gui import config as config_module
 from intervalssync.gui import secrets as secrets_module
 
 
-def test_app_uses_chinese_branding():
-    assert app.APP_TITLE == "iGPSPORT 同步助手"
-    assert app.APP_SUBTITLE == "iGPSPORT 与 Intervals.icu 双向同步工具"
+class FakeStore:
+    def __init__(self, values: dict[str, str]):
+        self.values = values
+
+    async def get(self, key: str):
+        return self.values.get(key)
 
 
-def test_permission_handler_skips_unsupported_desktop_platforms():
-    assert not app._supports_permission_handler(ft.PagePlatform.MACOS)
-    assert not app._supports_permission_handler(ft.PagePlatform.LINUX)
-
-
-def test_permission_handler_allows_supported_platforms():
-    assert app._supports_permission_handler(ft.PagePlatform.ANDROID)
-    assert app._supports_permission_handler(ft.PagePlatform.IOS)
-    assert app._supports_permission_handler(ft.PagePlatform.WINDOWS)
-
-    web = getattr(ft.PagePlatform, "WEB", None)
-    if web is not None:
-        assert app._supports_permission_handler(web)
+def test_app_uses_minimal_igpsport_branding():
+    assert app.APP_TITLE == "iGPSPORT同步助手"
+    assert app.APP_SUBTITLE == "iGPSPORT ↔ Intervals.icu"
+    assert not hasattr(app, "_supports_permission_handler")
 
 
 def test_secret_store_uses_native_keychain_on_macos():
@@ -38,3 +35,26 @@ def test_secret_store_uses_flet_secure_storage_elsewhere():
 
     assert isinstance(store, secrets_module.FletSecureStorage)
     assert storage is not None
+
+
+def test_has_credentials_requires_igpsport_password_and_api_key():
+    config = config_module.AppConfig(igp_user="rider@example.com")
+    store = FakeStore({secrets_module.IGP_PASSWORD: "password"})
+
+    assert asyncio.run(app._has_credentials(config, store)) is False
+    store.values[secrets_module.INTERVALS_API_KEY] = "api-key"
+    assert asyncio.run(app._has_credentials(config, store)) is True
+
+
+def test_connection_flags_and_missing_account():
+    config = config_module.AppConfig(igp_user="rider@example.com")
+    store = FakeStore(
+        {
+            secrets_module.IGP_PASSWORD: "password",
+            secrets_module.INTERVALS_API_KEY: "api-key",
+        }
+    )
+    assert asyncio.run(app._connection_flags(config, store)) == (True, True)
+
+    empty_store = FakeStore({})
+    assert asyncio.run(app._connection_flags(config, empty_store)) == (False, False)

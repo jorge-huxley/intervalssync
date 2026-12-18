@@ -35,8 +35,6 @@ class CliConfig:
     uploaded_activities: dict[str, str] = field(default_factory=dict)
     # Planned workouts: intervals.icu event id → iGPSPORT workoutId.
     uploaded_workouts: dict[str, int] = field(default_factory=dict)
-    # Planned workouts: intervals.icu event id → Bryton FIT filename stem.
-    uploaded_bryton_workouts: dict[str, str] = field(default_factory=dict)
     # How many calendar days of planned workouts to upload (1 = today only).
     workout_days_ahead: int = 1
 
@@ -51,5 +49,15 @@ def load() -> CliConfig:
 
 
 def save(config: CliConfig) -> None:
+    """Save current settings while retaining unknown legacy fields."""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
+    data: dict = {}
+    if CONFIG_PATH.exists():
+        try:
+            existing = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            existing = {}
+        if isinstance(existing, dict):
+            data.update(existing)
+    data.update(asdict(config))
+    CONFIG_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")

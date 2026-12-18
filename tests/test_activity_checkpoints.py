@@ -7,7 +7,7 @@ import pytest
 
 from intervalssync.cli import config as cli_config
 from intervalssync.cli.env import IgpsportCredentials
-from intervalssync.gui import config as gui_config, sync_view
+from intervalssync.gui import config as gui_config
 from intervalssync.igpsport import core
 from intervalssync.intervals_icu import ActivityIdentities, ActivityUploadResult
 from test_gui_sync import _click_sync
@@ -26,14 +26,13 @@ def test_checkpoint_survives_network_error_and_restart(
     options = dict(download_dir=str(tmp_path), activity_type="GravelRide")
     config = (
         cli_config.CliConfig(**options) if frontend == "cli"
-        else gui_config.AppConfig(igp_user="offline-test", stats_seeded=True, **options)
+        else gui_config.AppConfig(igp_user="offline-test", **options)
     )
     module.save(config)
     monkeypatch.setattr(cli, "resolve_env_path", lambda **kw: tmp_path / "unused.env")
     monkeypatch.setattr(cli, "load_credentials", lambda *a, **kw:
         IgpsportCredentials("offline-test", "fake", "fake")
     )
-    monkeypatch.setattr(sync_view, "get_dropbox_app_key", lambda: None)
     monkeypatch.setattr(core, "login", lambda *a: {})
     monkeypatch.setattr(core, "list_activities", lambda *a: [
         core.Activity(i, "Ride", "2026-09-01") for i in (1, 2)

@@ -5,26 +5,15 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
-
-ActivitySource = Literal["igpsport", "bryton"]
 
 IGPSPORT_USER_KEY = "INTERVALSSYNC_IGPSPORT_USER"
 IGPSPORT_PASSWORD_KEY = "INTERVALSSYNC_IGPSPORT_PASSWORD"
 IGPSPORT_REGION_KEY = "INTERVALSSYNC_IGPSPORT_REGION"
-BRYTON_EMAIL_KEY = "INTERVALSSYNC_BRYTON_EMAIL"
-BRYTON_PASSWORD_KEY = "INTERVALSSYNC_BRYTON_PASSWORD"
-BRYTON_REGION_KEY = "INTERVALSSYNC_BRYTON_REGION"
 INTERVALS_API_KEY_KEY = "INTERVALSSYNC_INTERVALS_API_KEY"
 
 IGPSPORT_REQUIRED_KEYS = (
     IGPSPORT_USER_KEY,
     IGPSPORT_PASSWORD_KEY,
-    INTERVALS_API_KEY_KEY,
-)
-BRYTON_REQUIRED_KEYS = (
-    BRYTON_EMAIL_KEY,
-    BRYTON_PASSWORD_KEY,
     INTERVALS_API_KEY_KEY,
 )
 
@@ -34,13 +23,6 @@ _IGPSPORT_BODY = (
     f"  {INTERVALS_API_KEY_KEY}=<api-key>\n"
     f"  # optional: international (default) or china for app.igpsport.cn\n"
     f"  {IGPSPORT_REGION_KEY}=international"
-)
-_BRYTON_BODY = (
-    f"  {BRYTON_EMAIL_KEY}=<email>\n"
-    f"  {BRYTON_PASSWORD_KEY}=<password>\n"
-    f"  {INTERVALS_API_KEY_KEY}=<api-key>\n"
-    f"  # optional: international (default) or china for the China-region Bryton app\n"
-    f"  {BRYTON_REGION_KEY}=international"
 )
 
 ENV_OVERRIDE_HINT = (
@@ -56,13 +38,6 @@ SETUP_HINT_IGPSPORT = (
     f"  echo '{INTERVALS_API_KEY_KEY}=<api-key>' >> {{profile_home}}/.env"
 )
 
-SETUP_HINT_BRYTON = (
-    "Add the required keys to your profile .env (see docs/AGENT.md):\n"
-    f"  echo '{BRYTON_EMAIL_KEY}=<email>' >> {{profile_home}}/.env\n"
-    f"  echo '{BRYTON_PASSWORD_KEY}=<password>' >> {{profile_home}}/.env\n"
-    f"  echo '{INTERVALS_API_KEY_KEY}=<api-key>' >> {{profile_home}}/.env"
-)
-
 
 class CliConfigError(Exception):
     """Missing or invalid CLI credentials / env file."""
@@ -74,14 +49,6 @@ class IgpsportCredentials:
     igp_password: str
     intervals_api_key: str
     igp_region: str = "international"
-
-
-@dataclass(frozen=True)
-class BrytonCredentials:
-    bryton_email: str
-    bryton_password: str
-    intervals_api_key: str
-    bryton_region: str = "international"
 
 
 def _default_hermes_env_path() -> Path:
@@ -130,20 +97,15 @@ def _secrets_file_not_found_message(env_path: Path) -> str:
     return (
         f"Secrets file not found: {env_path}\n\n"
         f"Create that file with iGPSPORT keys:\n{_IGPSPORT_BODY}\n\n"
-        f"or Bryton keys:\n{_BRYTON_BODY}\n\n"
         f"{ENV_OVERRIDE_HINT}\n\n"
         "For local development, copy .env.example to .env and pass --env-file .env."
     )
 
 
-def _missing_keys_message(
-    env_path: Path, missing: list[str], *, source: ActivitySource
-) -> str:
-    body = _IGPSPORT_BODY if source == "igpsport" else _BRYTON_BODY
-    hint = SETUP_HINT_IGPSPORT if source == "igpsport" else SETUP_HINT_BRYTON
+def _missing_keys_message(env_path: Path, missing: list[str]) -> str:
     return (
         f"Missing required keys in {env_path}: {', '.join(missing)}\n\n"
-        f"Add them to the file:\n{body}\n\n{hint}"
+        f"Add them to the file:\n{_IGPSPORT_BODY}\n\n{SETUP_HINT_IGPSPORT}"
     )
 
 
@@ -154,7 +116,7 @@ def load_igpsport_credentials(env_path: Path) -> IgpsportCredentials:
     values = parse_dotenv(env_path.read_text(encoding="utf-8"))
     missing = [key for key in IGPSPORT_REQUIRED_KEYS if not values.get(key)]
     if missing:
-        raise CliConfigError(_missing_keys_message(env_path, missing, source="igpsport"))
+        raise CliConfigError(_missing_keys_message(env_path, missing))
 
     region = values.get(IGPSPORT_REGION_KEY, "international") or "international"
     if region not in ("international", "china"):
@@ -171,32 +133,6 @@ def load_igpsport_credentials(env_path: Path) -> IgpsportCredentials:
     )
 
 
-def load_bryton_credentials(env_path: Path) -> BrytonCredentials:
-    if not env_path.is_file():
-        raise CliConfigError(_secrets_file_not_found_message(env_path))
-
-    values = parse_dotenv(env_path.read_text(encoding="utf-8"))
-    missing = [key for key in BRYTON_REQUIRED_KEYS if not values.get(key)]
-    if missing:
-        raise CliConfigError(_missing_keys_message(env_path, missing, source="bryton"))
-
-    region = values.get(BRYTON_REGION_KEY, "international") or "international"
-    if region not in ("international", "china"):
-        raise CliConfigError(
-            f"Invalid {BRYTON_REGION_KEY}={region!r} in {env_path} "
-            "(expected 'international' or 'china')."
-        )
-
-    return BrytonCredentials(
-        bryton_email=values[BRYTON_EMAIL_KEY],
-        bryton_password=values[BRYTON_PASSWORD_KEY],
-        intervals_api_key=values[INTERVALS_API_KEY_KEY],
-        bryton_region=region,
-    )
-
-
-def load_credentials(env_path: Path, source: ActivitySource = "igpsport"):
-    """Load credentials for the given activity source."""
-    if source == "bryton":
-        return load_bryton_credentials(env_path)
+def load_credentials(env_path: Path) -> IgpsportCredentials:
+    """Load iGPSPORT credentials."""
     return load_igpsport_credentials(env_path)

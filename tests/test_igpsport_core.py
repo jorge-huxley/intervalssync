@@ -37,19 +37,10 @@ def test_external_id_for():
     assert core.external_id_for(123) == "igpsport_123"
 
 
-def test_dropbox_filename_for_start_time():
-    act = core.Activity(1, "Ride", "2026-06-03 17:23:53")
-    assert core.dropbox_filename_for(act) == "ride-0-2026-06-03-17-23-53.fit"
 
 
-def test_dropbox_filename_uses_default_name_when_date_disabled():
-    act = core.Activity(1, "Ride", "2026-06-03 17:23:53")
-    assert core.dropbox_filename_for(act, use_date=False) == "igpsport_1.fit"
 
 
-def test_dropbox_filename_falls_back_to_external_id_for_bad_start_time():
-    act = core.Activity(1, "Ride", "unknown date")
-    assert core.dropbox_filename_for(act) == "igpsport_1.fit"
 
 
 def test_activity_date_range_from_start_times():
@@ -79,14 +70,8 @@ def test_parse_igp_start_time_formats():
     assert core.parse_igp_start_time("unknown date") is None
 
 
-def test_dropbox_filename_for_dotted_date():
-    act = core.Activity(1, "Ride", "2026.07.19")
-    assert core.dropbox_filename_for(act) == "igpsport_1.fit"
 
 
-def test_dropbox_filename_preserves_actual_midnight():
-    act = core.Activity(1, "Ride", "2026-07-19 00:00:00")
-    assert core.dropbox_filename_for(act) == "ride-0-2026-07-19-00-00-00.fit"
 
 
 def test_activity_date_range_fallback_when_unparseable():
@@ -509,9 +494,6 @@ def test_list_activities_enriches_date_only_times_from_detail(region):
     assert [act.start_time for act in activities] == [
         "2026-10-27 08:42:08", "2026-10-27 09:42:08",
     ]
-    assert [core.dropbox_filename_for(act) for act in activities] == [
-        "ride-0-2026-10-27-08-42-08.fit", "ride-0-2026-10-27-09-42-08.fit",
-    ]
     assert activities[0].fit_url == "https://fit.test/1.fit"
     assert len(calls) == 3
     assert all(url.startswith(core.resolve_region(region).gateway_base) for url in calls)
@@ -530,7 +512,6 @@ def test_list_activities_keeps_date_without_inventing_time(detail):
 
     activity, = core.list_activities(FakeSession(), 1)
     assert activity.start_time == "2026.10.27"
-    assert core.dropbox_filename_for(activity) == "igpsport_1.fit"
     assert core._activity_date_range([activity]) == (date(2026, 10, 26), date(2026, 10, 28))
 
 
@@ -546,7 +527,6 @@ def test_list_activities_survives_unavailable_detail(error):
 
     activity, = core.list_activities(FakeSession(), 1)
     assert activity.start_time == "2026.10.27"
-    assert core.dropbox_filename_for(activity) == "igpsport_1.fit"
 
 
 # --------------------------------------------------------------------------- #
@@ -560,15 +540,12 @@ def stub_sync(monkeypatch, tmp_path):
         "list_activities": core.list_activities,
         "downloaded": [],
         "uploaded": [],
-        "dropbox": [],
         "typed": [],
         "existing": set(),
         "activity_ids": set(),
         "fetch_error": None,
         "verified": {},
         "upload_results": {},
-        "dropbox_existing": set(),
-        "dropbox_ok": True,
     }
 
     monkeypatch.setattr(core, "login", lambda s, u, p, *a, **k: {"Authorization": "x"})
@@ -621,17 +598,6 @@ def stub_sync(monkeypatch, tmp_path):
 
     monkeypatch.setattr(core, "upload_to_intervals", fake_upload)
 
-    def fake_dropbox(fp, filename, token, app_key, folder):
-        rec["dropbox"].append((filename, token, app_key, folder, fp.name))
-        if not rec["dropbox_ok"]:
-            raise RuntimeError("dropbox upload failed")
-
-    monkeypatch.setattr(core, "upload_to_dropbox", fake_dropbox)
-    monkeypatch.setattr(
-        core,
-        "list_dropbox_fit_names",
-        lambda folder, token, app_key: set(rec["dropbox_existing"]),
-    )
     monkeypatch.setattr(
         core,
         "set_activity_type",
@@ -647,8 +613,6 @@ def _config(tmp_path, **overrides):
         igp_user="u",
         igp_password="p",
         intervals_api_key="k",
-        dropbox_refresh_token="dbx-refresh",
-        dropbox_app_key="dbx-app",
         download_dir=tmp_path,
         delete_after_upload=False,
         force_resync=False,
@@ -658,53 +622,11 @@ def _config(tmp_path, **overrides):
         get_download_url=False,
         download_fit=True,
         upload_intervals=True,
-        upload_dropbox=False,
-        dropbox_folder="/intervalssync-fit",
-        dropbox_date_filenames=True,
     )
     base.update(overrides)
     return core.SyncConfig(**base)
 
 
-def test_sync_uses_detail_times_for_output_and_dropbox_skip_checks(monkeypatch, stub_sync):
-    from intervalssync.cli.main import _igpsport_result_payload
-
-    class FakeSession:
-        def get(self, url, **kwargs):
-            if "queryMyActivity" in url:
-                return FakeResponse(json_data={"data": {"rows": [
-                    {"rideId": 1, "startTime": "2026.10.27"},
-                    {"rideId": 2, "startTime": "2026.10.27"},
-                ]}})
-            ride_id = int(url.rsplit("/", 1)[1])
-            return FakeResponse(json_data={"data": {
-                "startTime": f"2026-10-27 {ride_id + 7:02}:42:08",
-                "fitUrl": f"https://fit.test/{ride_id}.fit",
-            }})
-
-    monkeypatch.setattr(core.requests, "Session", FakeSession)
-    monkeypatch.setattr(core, "list_activities", stub_sync["list_activities"])
-
-    def unexpected_resolve(*args):
-        pytest.fail("The FIT URL from the detail response should be reused")
-
-    monkeypatch.setattr(core, "resolve_fit_url", unexpected_resolve)
-    stub_sync["dropbox_existing"] = {
-        "ride-0-2026-10-27-00-00-00.fit",
-        "ride-0-2026-10-27-08-42-08.fit",
-    }
-    messages = []
-    result = core.sync(_config(
-        stub_sync["tmp"], max_activities=2, list_activities=True,
-        upload_intervals=False, upload_dropbox=True,
-    ), messages.append)
-    assert result.skipped_dropbox == 1
-    assert result.uploaded_dropbox == 1
-    assert stub_sync["dropbox"][0][0] == "ride-0-2026-10-27-09-42-08.fit"
-    assert stub_sync["downloaded"] == ["igpsport_2.fit"]
-    assert any("2026-10-27 09:42:08" in message for message in messages)
-    payload = _igpsport_result_payload(result, ok=True)
-    assert payload["activities"][1]["start_time"] == "2026-10-27 09:42:08"
 
 
 def test_sync_rejects_malformed_activity_discovery_before_fit_work(monkeypatch, tmp_path):
@@ -1099,152 +1021,3 @@ def test_sync_deletes_file_after_upload_when_enabled(stub_sync):
 def test_sync_keeps_file_when_delete_disabled(stub_sync):
     core.sync(_config(stub_sync["tmp"], delete_after_upload=False))
     assert (stub_sync["tmp"] / "igpsport_1.fit").exists()
-
-
-def test_sync_does_not_upload_to_dropbox_when_disabled(stub_sync):
-    core.sync(_config(stub_sync["tmp"], upload_dropbox=False))
-    assert stub_sync["dropbox"] == []
-
-
-def test_sync_uploads_to_dropbox_after_intervals(stub_sync):
-    result = core.sync(_config(stub_sync["tmp"], upload_dropbox=True))
-    assert result.uploaded == 3
-    assert result.uploaded_dropbox == 3
-    assert [item[0] for item in stub_sync["dropbox"]] == [
-        "ride-0-2026-05-28-19-20-42.fit",
-        "ride-0-2026-05-26-18-47-06.fit",
-        "ride-0-2026-05-24-08-27-17.fit",
-    ]
-    assert stub_sync["dropbox"][0][1:4] == ("dbx-refresh", "dbx-app", "/intervalssync-fit")
-    assert stub_sync["dropbox"][0][4] == "igpsport_1.fit"
-
-
-def test_sync_uploads_to_dropbox_even_when_intervals_skips(stub_sync):
-    # Already on intervals.icu, but not yet in Dropbox: the targets are
-    # independent, so all three still get pushed to Dropbox.
-    stub_sync["existing"] = {"igpsport_1", "igpsport_2"}
-    result = core.sync(_config(stub_sync["tmp"], upload_dropbox=True))
-    assert result.skipped == 2
-    assert result.uploaded == 1
-    assert result.uploaded_dropbox == 3
-    assert [item[0] for item in stub_sync["dropbox"]] == [
-        "ride-0-2026-05-28-19-20-42.fit",
-        "ride-0-2026-05-26-18-47-06.fit",
-        "ride-0-2026-05-24-08-27-17.fit",
-    ]
-
-
-def test_sync_uploads_to_dropbox_when_intervals_disabled(stub_sync):
-    result = core.sync(
-        _config(stub_sync["tmp"], upload_intervals=False, upload_dropbox=True)
-    )
-    assert result.uploaded == 0
-    assert stub_sync["uploaded"] == []
-    assert result.uploaded_dropbox == 3
-    assert [item[0] for item in stub_sync["dropbox"]] == [
-        "ride-0-2026-05-28-19-20-42.fit",
-        "ride-0-2026-05-26-18-47-06.fit",
-        "ride-0-2026-05-24-08-27-17.fit",
-    ]
-
-
-def test_sync_uploads_to_dropbox_with_default_filenames_when_configured(stub_sync):
-    result = core.sync(
-        _config(
-            stub_sync["tmp"],
-            upload_intervals=False,
-            upload_dropbox=True,
-            dropbox_date_filenames=False,
-        )
-    )
-    assert result.uploaded_dropbox == 3
-    assert [item[0] for item in stub_sync["dropbox"]] == [
-        "igpsport_1.fit",
-        "igpsport_2.fit",
-        "igpsport_3.fit",
-    ]
-
-
-def test_sync_skips_dropbox_for_rides_already_in_dropbox(stub_sync):
-    stub_sync["dropbox_existing"] = {
-        "ride-0-2026-05-28-19-20-42.fit",
-        "ride-0-2026-05-26-18-47-06.fit",
-    }
-    result = core.sync(
-        _config(stub_sync["tmp"], upload_intervals=False, upload_dropbox=True)
-    )
-    assert result.skipped_dropbox == 2
-    assert result.uploaded_dropbox == 1
-    assert [item[0] for item in stub_sync["dropbox"]] == [
-        "ride-0-2026-05-24-08-27-17.fit"
-    ]
-
-
-def test_sync_skips_dropbox_default_filenames_when_configured(stub_sync):
-    stub_sync["dropbox_existing"] = {"igpsport_1.fit", "igpsport_2.fit"}
-    result = core.sync(
-        _config(
-            stub_sync["tmp"],
-            upload_intervals=False,
-            upload_dropbox=True,
-            dropbox_date_filenames=False,
-        )
-    )
-    assert result.skipped_dropbox == 2
-    assert result.uploaded_dropbox == 1
-    assert [item[0] for item in stub_sync["dropbox"]] == ["igpsport_3.fit"]
-
-
-def test_sync_force_resync_uploads_all_to_dropbox(stub_sync):
-    stub_sync["existing"] = {"igpsport_1", "igpsport_2", "igpsport_3"}
-    stub_sync["dropbox_existing"] = {
-        "ride-0-2026-05-28-19-20-42.fit",
-        "ride-0-2026-05-26-18-47-06.fit",
-        "ride-0-2026-05-24-08-27-17.fit",
-    }
-    result = core.sync(
-        _config(stub_sync["tmp"], force_resync=True, upload_dropbox=True)
-    )
-    assert result.skipped == 0
-    assert result.skipped_dropbox == 0
-    assert result.uploaded_dropbox == 3
-
-
-def test_sync_keeps_file_when_dropbox_upload_fails(stub_sync):
-    stub_sync["dropbox_ok"] = False
-    result = core.sync(
-        _config(stub_sync["tmp"], delete_after_upload=True, upload_dropbox=True)
-    )
-    assert result.uploaded == 3
-    assert result.failed_dropbox == 3
-    assert (stub_sync["tmp"] / "igpsport_1.fit").exists()
-
-
-def test_sync_deletes_file_after_intervals_and_dropbox_when_enabled(stub_sync):
-    result = core.sync(
-        _config(stub_sync["tmp"], delete_after_upload=True, upload_dropbox=True)
-    )
-    assert result.uploaded_dropbox == 3
-    assert not (stub_sync["tmp"] / "igpsport_1.fit").exists()
-
-
-def test_sync_requires_dropbox_app_key_when_enabled(stub_sync):
-    with pytest.raises(core.SyncError, match="Dropbox app key"):
-        core.sync(
-            _config(
-                stub_sync["tmp"],
-                upload_dropbox=True,
-                dropbox_app_key=None,
-            )
-        )
-
-
-def test_sync_requires_dropbox_connection_when_enabled(stub_sync):
-    with pytest.raises(core.SyncError, match="Connect Dropbox"):
-        core.sync(
-            _config(
-                stub_sync["tmp"],
-                upload_dropbox=True,
-                dropbox_refresh_token=None,
-            )
-        )

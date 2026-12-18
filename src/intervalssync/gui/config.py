@@ -1,8 +1,8 @@
-"""Non-secret settings persisted as JSON in the per-user config directory.
+"""Non-secret GUI settings persisted as JSON.
 
-Secrets never live here — they go to the OS vault via `secrets.py`. This file
-holds source usernames (identifiers, not secrets), step toggles, the activity
-cap and the download directory.
+Secrets never live here — they go to the OS vault via ``secrets.py``. This
+file holds the iGPSPORT account identifier, the sync window and the dynamic
+activity/workout link maps.
 """
 
 from __future__ import annotations
@@ -25,58 +25,26 @@ def _default_download_dir() -> str:
 
 @dataclass
 class AppConfig:
-    enable_igpsport: bool = True
-    enable_bryton: bool = False
     igp_user: str = ""
     igp_region: str = "international"
-    bryton_user: str = ""
-    bryton_region: str = "international"
     max_activities: int = 5
     download_dir: str = field(default_factory=_default_download_dir)
-    # Remove each .fit file once it has been uploaded to intervals.icu.
+    # Internal sync behavior kept for compatibility with existing installs.
+    # These advanced options are intentionally not shown in the minimal UI.
     delete_after_upload: bool = True
-    # Re-download/re-upload activities even if already on intervals.icu or Dropbox.
+    # Re-download/re-upload activities even if already on intervals.icu.
     force_resync: bool = False
-    # intervals.icu sport set on uploaded activities ("" = leave as uploaded).
     activity_type: str = ""
-    # Android only: save downloads to the public Downloads folder (needs the
-    # "all files access" permission) instead of app-private storage.
-    save_to_downloads: bool = False
-    # Step toggles (advanced). The GUI's one-click sync sets these for the user.
     step_list_activities: bool = True
     step_get_download_url: bool = True
     step_download_fit: bool = True
     step_upload_intervals: bool = True
-    # Optional secondary upload target. Off by default because most users only
-    # want intervals.icu.
-    upload_dropbox: bool = False
-    dropbox_folder: str = "/intervalssync-fit"
-    dropbox_date_filenames: bool = True
     # iGPSPORT ride id (decimal string) → intervals.icu activity id.
     uploaded_activities: dict[str, str] = field(default_factory=dict)
     # Planned workouts: intervals.icu event id → iGPSPORT workoutId.
     uploaded_workouts: dict[str, int] = field(default_factory=dict)
-    # Planned workouts: intervals.icu event id → Bryton file id or filename stem.
-    uploaded_bryton_workouts: dict[str, str] = field(default_factory=dict)
     # How many calendar days of planned workouts to upload (1 = today only).
     workout_days_ahead: int = 1
-    # intervals.icu threshold fingerprint the user declined to sync; cleared after sync.
-    profile_sync_declined_fingerprint: str = ""
-    # Prompt on launch when FTP, LTHR, max HR, or weight differ from intervals.icu.
-    profile_sync_check_on_launch: bool = True
-    # Lifetime sync stats (GUI gamification).
-    lifetime_activities_uploaded: int = 0
-    lifetime_workouts_uploaded: int = 0
-    celebrated_milestones: list[int] = field(default_factory=list)
-    stats_seeded: bool = False
-
-
-def total_uploads(config: AppConfig) -> int:
-    return config.lifetime_activities_uploaded + config.lifetime_workouts_uploaded
-
-
-def any_source_enabled(config: AppConfig) -> bool:
-    return config.enable_igpsport or config.enable_bryton
 
 
 def load() -> AppConfig:
@@ -85,21 +53,24 @@ def load() -> AppConfig:
     if CONFIG_PATH.exists():
         data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 
-    # Migrate legacy single-source picker (ignored on save going forward).
-    activity_source = data.pop("activity_source", None)
-    cfg = AppConfig(**{k: v for k, v in data.items() if k in AppConfig.__annotations__})
-    if activity_source == "bryton":
-        cfg.enable_bryton = True
-        cfg.enable_igpsport = False
-    if not cfg.stats_seeded:
-        cfg.lifetime_workouts_uploaded = len(cfg.uploaded_workouts) + len(
-            cfg.uploaded_bryton_workouts
-        )
-        cfg.stats_seeded = True
-        save(cfg)
-    return cfg
+    # Removed integrations and obsolete options remain accepted in old files
+    # and are ignored here. They are preserved on save so upgrading never
+    # destroys a user's existing configuration.
+    return AppConfig(
+        **{key: value for key, value in data.items() if key in AppConfig.__annotations__}
+    )
 
 
 def save(config: AppConfig) -> None:
+    """Save current settings while retaining unknown legacy fields."""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
+    data: dict = {}
+    if CONFIG_PATH.exists():
+        try:
+            existing = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            existing = {}
+        if isinstance(existing, dict):
+            data.update(existing)
+    data.update(asdict(config))
+    CONFIG_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
