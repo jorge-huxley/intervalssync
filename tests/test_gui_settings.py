@@ -74,8 +74,8 @@ def test_settings_page_only_contains_required_configuration(tmp_path, monkeypatc
         "中国区",
         "国际区",
         "Intervals.icu API Key",
-        "最近活动同步数量",
-        "推送训练课程时间范围（天）",
+        "活动同步数量",
+        "训练课程同步时间范围（天）",
         "测试连接",
         "保存设置",
         f"版本号：{__version__}",
@@ -138,6 +138,33 @@ def test_test_connection_button_updates_status(tmp_path, monkeypatch):
     )
 
 
+def test_settings_uses_brand_primary_and_theme_surface_styles(tmp_path):
+    page = FakePage()
+    view = _build(page, config_module.AppConfig(), FakeStore())
+
+    save = _find_button(view, "保存设置")
+    assert isinstance(save, ft.FilledButton)
+    assert save.style.bgcolor[ft.ControlState.DEFAULT] == "#F58220"
+    assert save.style.color[ft.ControlState.DEFAULT] == "#FFFFFF"
+
+    test = _find_button(view, "测试连接")
+    assert isinstance(test, ft.OutlinedButton)
+    assert test.style.side.color == ft.Colors.OUTLINE_VARIANT
+
+    cards = [
+        control
+        for control in _walk(view)
+        if isinstance(control, ft.Container)
+        and control.bgcolor == ft.Colors.SURFACE_CONTAINER_LOW
+    ]
+    assert cards
+    assert any(
+        isinstance(control, ft.Divider)
+        and control.color == ft.Colors.OUTLINE_VARIANT
+        for control in _walk(view)
+    )
+
+
 def test_save_persists_only_required_fields_and_secrets(tmp_path, monkeypatch):
     monkeypatch.setattr(config_module, "CONFIG_DIR", tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_PATH", tmp_path / "config.json")
@@ -155,8 +182,8 @@ def test_save_persists_only_required_fields_and_secrets(tmp_path, monkeypatch):
     _find_field(view, "iGPSPORT 账号").value = "rider@example.com"
     _find_field(view, "iGPSPORT 密码").value = "new-password"
     _find_field(view, "Intervals.icu API Key").value = "new-api-key"
-    _find_field(view, "最近活动同步数量").value = "8"
-    _find_field(view, "推送训练课程时间范围（天）").value = "3"
+    _find_field(view, "活动同步数量").value = "8"
+    _find_field(view, "训练课程同步时间范围（天）").value = "3"
 
     asyncio.run(_find_button(view, "保存设置").on_click(None))
 

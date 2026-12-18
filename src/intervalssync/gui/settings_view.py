@@ -1,4 +1,4 @@
-"""极简设置页：只保留 iGPSPORT 与 Intervals.icu 的必要配置。"""
+"""设置页：账号、API Key、同步范围与连接测试。"""
 
 from __future__ import annotations
 
@@ -21,8 +21,6 @@ async def build_settings_view(
     store: secrets_module.SecretStore,
     on_saved: Callable[[], Awaitable[None]],
 ) -> ft.Control:
-    colors = theme.palette(page)
-
     existing_igp_password = await store.get(secrets_module.IGP_PASSWORD) or ""
     existing_api_key = await store.get(secrets_module.INTERVALS_API_KEY) or ""
 
@@ -32,19 +30,25 @@ async def build_settings_view(
             kwargs.setdefault("text_size", 14)
         return ft.TextField(**kwargs)
 
+    def _section_label(icon: str, label: str) -> ft.Row:
+        return ft.Row(
+            spacing=7,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Icon(icon, size=18, color=theme.BRAND_ORANGE),
+                ft.Text(
+                    label,
+                    size=13,
+                    weight=ft.FontWeight.W_600,
+                    color=ft.Colors.ON_SURFACE,
+                ),
+            ],
+        )
+
     igp_region_value = (
         config.igp_region
         if config.igp_region in ("international", "china")
         else "international"
-    )
-    igp_region = ft.Dropdown(
-        label="iGPSPORT 区服",
-        value=igp_region_value,
-        border_radius=theme.RADIUS_SM,
-        options=[
-            ft.dropdown.Option("international", "国际区"),
-            ft.dropdown.Option("china", "中国区"),
-        ],
     )
     igp_user = _input_field(
         label="iGPSPORT 账号",
@@ -60,6 +64,15 @@ async def build_settings_view(
         password=True,
         can_reveal_password=True,
     )
+    igp_region = ft.Dropdown(
+        label="iGPSPORT 区服",
+        value=igp_region_value,
+        border_radius=theme.RADIUS_SM,
+        options=[
+            ft.dropdown.Option("international", "国际区"),
+            ft.dropdown.Option("china", "中国区"),
+        ],
+    )
     api_key = _input_field(
         label="Intervals.icu API Key",
         value=existing_api_key,
@@ -69,17 +82,17 @@ async def build_settings_view(
         helper="在 intervals.icu 的「设置 → Developer」中获取",
     )
     max_activities = _input_field(
-        label="最近活动同步数量",
+        label="活动同步数量",
         value=str(config.max_activities),
         prefix_icon=ft.Icons.FORMAT_LIST_NUMBERED,
         keyboard_type=ft.KeyboardType.NUMBER,
     )
     workout_days_ahead = _input_field(
-        label="推送训练课程时间范围（天）",
+        label="训练课程同步时间范围（天）",
         value=str(config.workout_days_ahead),
         prefix_icon=ft.Icons.CALENDAR_MONTH_OUTLINED,
         keyboard_type=ft.KeyboardType.NUMBER,
-        helper="1 表示仅推送今天的训练课程",
+        helper="1 表示仅同步今天的训练课程",
     )
 
     igp_connected = bool(config.igp_user and existing_igp_password)
@@ -88,14 +101,17 @@ async def build_settings_view(
         f"连接状态：iGPSPORT {'已连接' if igp_connected else '未连接'} · "
         f"Intervals.icu {'已连接' if intervals_connected else '未连接'}",
         size=11,
-        color=colors["text_muted"],
+        color=ft.Colors.ON_SURFACE_VARIANT,
     )
     test_connection_button = ft.OutlinedButton(
         "测试连接",
+        height=46,
         style=ft.ButtonStyle(
-            shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_SM),
+            color=ft.Colors.ON_SURFACE,
+            side=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT),
+            shape=ft.RoundedRectangleBorder(radius=18),
             padding=ft.Padding(
-                theme.SPACE_MD, theme.SPACE_SM, theme.SPACE_MD, theme.SPACE_SM
+                theme.SPACE_MD, 11, theme.SPACE_MD, 11
             ),
         ),
     )
@@ -192,7 +208,7 @@ async def build_settings_view(
                 raise ValueError
         except (TypeError, ValueError):
             page.show_dialog(
-                ft.SnackBar(ft.Text("最近活动同步数量必须是大于 0 的整数。"))
+                ft.SnackBar(ft.Text("活动同步数量必须是大于 0 的整数。"))
             )
             return
         try:
@@ -201,7 +217,7 @@ async def build_settings_view(
                 raise ValueError
         except (TypeError, ValueError):
             page.show_dialog(
-                ft.SnackBar(ft.Text("训练课程推送时间范围必须是大于 0 的整数。"))
+                ft.SnackBar(ft.Text("训练课程同步时间范围必须是大于 0 的整数。"))
             )
             return
 
@@ -220,36 +236,82 @@ async def build_settings_view(
         await on_saved()
 
     save_button = ft.FilledButton(
-        content=ft.Text(
-            "保存设置",
-            size=16,
-            weight=ft.FontWeight.W_600,
-            text_align=ft.TextAlign.CENTER,
+        content=ft.Row(
+            spacing=8,
+            alignment=ft.MainAxisAlignment.CENTER,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Icon(ft.Icons.SAVE_ROUNDED, size=20),
+                ft.Text(
+                    "保存设置",
+                    size=16,
+                    weight=ft.FontWeight.W_600,
+                ),
+            ],
         ),
+        height=54,
         on_click=save,
         style=ft.ButtonStyle(
-            shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_SM),
+            color={
+                ft.ControlState.DEFAULT: theme.ON_BRAND,
+                ft.ControlState.DISABLED: ft.Colors.with_opacity(
+                    0.62, theme.ON_BRAND
+                ),
+            },
+            bgcolor={
+                ft.ControlState.DEFAULT: theme.BRAND_ORANGE,
+                ft.ControlState.HOVERED: theme.BRAND_ORANGE_HOVER,
+                ft.ControlState.PRESSED: theme.BRAND_ORANGE_PRESSED,
+                ft.ControlState.DISABLED: ft.Colors.with_opacity(
+                    0.35, theme.BRAND_ORANGE
+                ),
+            },
+            elevation=0,
+            shape=ft.RoundedRectangleBorder(radius=28),
             padding=ft.Padding(
-                theme.SPACE_MD, 14, theme.SPACE_MD, 14
+                theme.SPACE_LG, 14, theme.SPACE_LG, 14
             ),
         ),
     )
     save_button.expand = True
 
     form = ft.Container(
-        bgcolor=colors["surface"],
-        border_radius=theme.RADIUS_MD,
-        padding=theme.SPACE_LG,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+        border_radius=theme.RADIUS_LG,
+        padding=ft.Padding(theme.SPACE_LG, 18, theme.SPACE_LG, 18),
         content=ft.Column(
             spacing=theme.SPACE_SM,
             controls=[
-                igp_region,
+                _section_label(ft.Icons.PERSON_OUTLINE, "账号"),
                 igp_user,
                 igp_password,
+                igp_region,
+                ft.Divider(
+                    height=1,
+                    thickness=1,
+                    color=ft.Colors.OUTLINE_VARIANT,
+                ),
+                _section_label(ft.Icons.SYNC_ALT_ROUNDED, "同步"),
                 api_key,
                 max_activities,
                 workout_days_ahead,
-                connection_status,
+                ft.Container(
+                    bgcolor=ft.Colors.SURFACE_CONTAINER,
+                    border_radius=theme.RADIUS_SM,
+                    padding=ft.Padding(12, 9, 12, 9),
+                    content=ft.Row(
+                        spacing=8,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.WIFI_TETHERING_ROUNDED,
+                                size=17,
+                                color=ft.Colors.ON_SURFACE_VARIANT,
+                            ),
+                            connection_status,
+                        ],
+                    ),
+                ),
                 ft.Row(spacing=0, controls=[test_connection_button]),
                 ft.Row(spacing=0, controls=[save_button]),
             ],
@@ -259,12 +321,13 @@ async def build_settings_view(
     return ft.Column(
         spacing=theme.SPACE_MD,
         controls=[
-            theme.display_text("设置", size=24, color=colors["text"]),
+            theme.display_text("设置", size=26, color=ft.Colors.ON_SURFACE),
+            theme.muted_text("管理账号、API Key 与同步范围", page, size=12),
             form,
             ft.Text(
                 f"版本号：{__version__}",
                 size=11,
-                color=colors["text_muted"],
+                color=ft.Colors.ON_SURFACE_VARIANT,
             ),
             ft.Container(height=theme.SPACE_SM),
         ],
