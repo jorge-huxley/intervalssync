@@ -16,6 +16,9 @@ BRAND_ORANGE = "#F58220"
 BRAND_ORANGE_HOVER = "#E47414"
 BRAND_ORANGE_PRESSED = "#CF670E"
 ON_BRAND = "#FFFFFF"
+# Secondary platform identity color (Intervals.icu). Kept separate from the
+# iGPSPORT brand orange used for the CTA and selected navigation.
+INTERVALS_BLUE = "#2F80ED"
 
 # Backwards-compatible aliases for callers/tests from the previous UI.
 ACCENT = BRAND_ORANGE

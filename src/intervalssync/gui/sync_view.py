@@ -64,58 +64,88 @@ def build_sync_view(
     mobile = theme.is_mobile(page)
 
     # ------------------------------------------------------------------ #
-    # Connection status cards
+    # Connection status card (two platform halves in one rounded surface)
     # ------------------------------------------------------------------ #
-    def _connection_card(
-        name: str, icon: str, connected: bool
+    def _platform_status(
+        name: str,
+        icon: str,
+        icon_color: str,
+        connected: bool,
     ) -> tuple[ft.Container, ft.Icon, ft.Text]:
         status_color = (
             ft.Colors.TERTIARY if connected else ft.Colors.ON_SURFACE_VARIANT
         )
         dot = ft.Icon(
             ft.Icons.CIRCLE,
-            size=8,
+            size=9,
             color=status_color,
         )
         status = ft.Text(
             "已连接" if connected else "未连接",
-            size=11,
+            size=12,
+            weight=ft.FontWeight.W_600,
             color=status_color,
         )
-        card = ft.Container(
+        half = ft.Container(
             expand=True,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-            border_radius=theme.RADIUS_MD,
-            padding=ft.Padding(12, 11, 12, 11),
             content=ft.Column(
-                spacing=3,
+                spacing=7,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Row(
-                        spacing=6,
+                        spacing=8,
+                        alignment=ft.MainAxisAlignment.CENTER,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            ft.Icon(icon, size=18, color=theme.BRAND_ORANGE),
+                            ft.Icon(icon, size=27, color=icon_color),
                             ft.Text(
                                 name,
-                                size=12,
+                                size=14,
                                 weight=ft.FontWeight.W_600,
                                 color=ft.Colors.ON_SURFACE,
-                                expand=True,
                             ),
-                            dot,
                         ],
                     ),
-                    status,
+                    ft.Row(
+                        spacing=6,
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[dot, status],
+                    ),
                 ],
             ),
         )
-        return card, dot, status
+        return half, dot, status
 
-    igp_card, igp_dot, igp_status = _connection_card(
-        "iGPSPORT", ft.Icons.DIRECTIONS_BIKE_ROUNDED, igpsport_connected
+    igp_half, igp_dot, igp_status = _platform_status(
+        "iGPSPORT",
+        ft.Icons.DIRECTIONS_BIKE_ROUNDED,
+        theme.BRAND_ORANGE,
+        igpsport_connected,
     )
-    intervals_card, intervals_dot, intervals_status = _connection_card(
-        "Intervals.icu", ft.Icons.INSIGHTS_ROUNDED, intervals_connected
+    intervals_half, intervals_dot, intervals_status = _platform_status(
+        "Intervals.icu",
+        ft.Icons.INSIGHTS_ROUNDED,
+        theme.INTERVALS_BLUE,
+        intervals_connected,
+    )
+    connection_card = ft.Container(
+        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+        border_radius=theme.RADIUS_LG,
+        padding=ft.Padding(12, 15, 12, 15),
+        content=ft.Row(
+            spacing=0,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                igp_half,
+                ft.Container(
+                    width=1,
+                    height=54,
+                    bgcolor=ft.Colors.OUTLINE_VARIANT,
+                ),
+                intervals_half,
+            ],
+        ),
     )
 
     def _set_one_connection(dot: ft.Icon, text: ft.Text, connected: bool) -> None:
@@ -135,9 +165,10 @@ def build_sync_view(
     # ------------------------------------------------------------------ #
     log = ft.ListView(
         key="sync-log-list",
-        spacing=5,
-        height=166 if mobile else 210,
+        spacing=8,
+        height=190 if mobile else 250,
         expand=False,
+        padding=ft.Padding(0, 0, 0, 0),
     )
     log_has_entries = False
     log_expanded = True
@@ -176,17 +207,31 @@ def build_sync_view(
     def append_log(message: str) -> None:
         nonlocal log_has_entries
         message = localization.localize_sync_message(message)
+        kind_color = _log_message_color(message)
         if not log_has_entries:
             log.controls.clear()
             log_has_entries = True
         log.controls.insert(
             0,
-            ft.Text(
-                message,
-                size=12,
-                selectable=True,
-                color=_log_message_color(message),
-                no_wrap=False,
+            ft.Row(
+                spacing=10,
+                vertical_alignment=ft.CrossAxisAlignment.START,
+                controls=[
+                    ft.Text(
+                        datetime.now().strftime("%H:%M:%S"),
+                        size=11,
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                        width=55,
+                    ),
+                    ft.Text(
+                        message,
+                        size=12,
+                        selectable=True,
+                        color=kind_color,
+                        expand=True,
+                        no_wrap=False,
+                    ),
+                ],
             ),
         )
         del log.controls[_MAX_LOG_ENTRIES:]
@@ -197,12 +242,7 @@ def build_sync_view(
         key="sync-log-body",
         visible=True,
         padding=ft.Padding(0, 0, 0, 0),
-        content=ft.Container(
-            bgcolor=ft.Colors.SURFACE_CONTAINER,
-            border_radius=theme.RADIUS_SM,
-            padding=ft.Padding(10, 8, 10, 8),
-            content=log,
-        ),
+        content=log,
     )
 
     def on_toggle_log(_: ft.ControlEvent) -> None:
@@ -217,8 +257,10 @@ def build_sync_view(
         log_toggle_text.value = "收起" if log_expanded else "展开"
         page.update()
 
-    clear_log_button = ft.TextButton(
-        "清空",
+    clear_log_button = ft.IconButton(
+        icon=ft.Icons.DELETE_SWEEP_OUTLINED,
+        icon_size=18,
+        tooltip="清空日志",
         style=ft.ButtonStyle(
             color=ft.Colors.ON_SURFACE_VARIANT,
             padding=ft.Padding(0, 0, 0, 0),
@@ -257,17 +299,6 @@ def build_sync_view(
             log_toggle_button,
         ],
     )
-    log_panel = ft.Container(
-        key="sync-log",
-        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-        border_radius=theme.RADIUS_MD,
-        padding=ft.Padding(theme.SPACE_MD, 10, theme.SPACE_MD, 12),
-        content=ft.Column(
-            spacing=8,
-            controls=[log_header, log_body],
-        ),
-    )
-
     # ------------------------------------------------------------------ #
     # Progress (visible only while a sync is running)
     # ------------------------------------------------------------------ #
@@ -294,12 +325,20 @@ def build_sync_view(
     progress_area = ft.Container(
         key="sync-progress",
         visible=False,
-        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-        border_radius=theme.RADIUS_MD,
-        padding=ft.Padding(theme.SPACE_MD, 10, theme.SPACE_MD, 12),
+        padding=ft.Padding(0, 0, 0, 0),
         content=ft.Column(
             spacing=5,
             controls=[progress_stage, progress_detail, progress_bar],
+        ),
+    )
+    log_panel = ft.Container(
+        key="sync-log",
+        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+        border_radius=theme.RADIUS_LG,
+        padding=ft.Padding(theme.SPACE_MD, 13, theme.SPACE_MD, 14),
+        content=ft.Column(
+            spacing=10,
+            controls=[log_header, progress_area, log_body],
         ),
     )
 
@@ -314,7 +353,12 @@ def build_sync_view(
 
     def _metric(
         label: str, value: str = "0", color: str = ft.Colors.ON_SURFACE
-    ) -> tuple[ft.Column, ft.Text]:
+    ) -> tuple[ft.Column, ft.Text, ft.Text]:
+        label_text = ft.Text(
+            label,
+            size=11,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
         value_text = ft.Text(
             value,
             size=25,
@@ -326,24 +370,22 @@ def build_sync_view(
                 spacing=1,
                 horizontal_alignment=ft.CrossAxisAlignment.START,
                 controls=[
-                    ft.Text(
-                        label,
-                        size=11,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                    ),
+                    label_text,
                     value_text,
                 ],
             ),
+            label_text,
             value_text,
         )
 
-    success_metric, success_count_text = _metric(
+    success_metric, success_label, success_count_text = _metric(
         "成功数量", color=ft.Colors.TERTIARY
     )
-    failure_metric, failure_count_text = _metric(
+    failure_metric, failure_label, failure_count_text = _metric(
         "失败数量", color=ft.Colors.ON_SURFACE
     )
-    skipped_metric, skipped_count_text = _metric("跳过数量")
+    skipped_metric, skipped_label, skipped_count_text = _metric("跳过数量")
+    metric_labels = (success_label, failure_label, skipped_label)
 
     workout_hint = ft.Text(
         "训练课程已上传至 iGPSPORT 云端，请打开 iGPSPORT 手机 App 同步至码表。",
@@ -351,25 +393,31 @@ def build_sync_view(
         color=ft.Colors.ON_SURFACE_VARIANT,
         visible=False,
     )
+    result_icon = ft.Icon(
+        ft.Icons.SYNC_ROUNDED,
+        size=25,
+        color=ft.Colors.ON_SURFACE_VARIANT,
+    )
+    result_title = ft.Text(
+        "同步结果",
+        size=16,
+        weight=ft.FontWeight.W_700,
+        color=ft.Colors.ON_SURFACE_VARIANT,
+    )
     result_area = ft.Container(
         key="sync-result",
         bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-        border_radius=theme.RADIUS_MD,
-        padding=ft.Padding(theme.SPACE_MD, 11, theme.SPACE_MD, 11),
+        border_radius=theme.RADIUS_LG,
+        padding=ft.Padding(theme.SPACE_MD, 13, theme.SPACE_MD, 13),
         content=ft.Column(
             spacing=8,
             controls=[
                 ft.Row(
                     spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
-                        ft.Text(
-                            "同步结果",
-                            size=13,
-                            weight=ft.FontWeight.W_600,
-                            color=ft.Colors.ON_SURFACE,
-                        ),
-                        ft.Container(expand=True),
-                        last_sync_text,
+                        result_icon,
+                        result_title,
                     ],
                 ),
                 ft.Row(
@@ -378,6 +426,18 @@ def build_sync_view(
                         ft.Container(expand=True, content=success_metric),
                         ft.Container(expand=True, content=failure_metric),
                         ft.Container(expand=True, content=skipped_metric),
+                    ],
+                ),
+                ft.Row(
+                    spacing=6,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.SCHEDULE_ROUNDED,
+                            size=14,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                        last_sync_text,
                     ],
                 ),
                 workout_hint,
@@ -392,21 +452,49 @@ def build_sync_view(
         skipped: int,
         workouts: int = 0,
     ) -> None:
+        failed = failures > 0
+        if failed:
+            background = ft.Colors.ERROR_CONTAINER
+            header_color = ft.Colors.ON_ERROR_CONTAINER
+            accent_color = ft.Colors.ERROR
+            result_icon.icon = ft.Icons.ERROR_ROUNDED
+            result_title.value = "同步结束，有失败"
+        else:
+            background = ft.Colors.TERTIARY_CONTAINER
+            header_color = ft.Colors.ON_TERTIARY_CONTAINER
+            accent_color = ft.Colors.TERTIARY
+            result_icon.icon = ft.Icons.CHECK_CIRCLE_ROUNDED
+            result_title.value = "同步完成"
+
+        result_area.bgcolor = background
+        result_icon.color = accent_color
+        result_title.color = header_color
+        for label in metric_labels:
+            label.color = header_color
+        success_count_text.color = header_color if failed else accent_color
+        failure_count_text.color = accent_color if failed else header_color
+        skipped_count_text.color = header_color
+        last_sync_text.color = header_color
+        workout_hint.color = header_color
+
         last_sync_text.value = (
             "最近同步时间：" + datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         )
         success_count_text.value = str(success)
         failure_count_text.value = str(failures)
-        failure_count_text.color = (
-            ft.Colors.ERROR if failures else ft.Colors.ON_SURFACE
-        )
         skipped_count_text.value = str(skipped)
         workout_hint.visible = workouts > 0
 
     # ------------------------------------------------------------------ #
     # Action buttons
     # ------------------------------------------------------------------ #
-    def _action_button(label: str, *, primary: bool) -> ft.Row:
+    def _action_button(
+        label: str,
+        *,
+        primary: bool,
+        icon: str | None = None,
+        direction: str | None = None,
+    ) -> ft.FilledButton | ft.OutlinedButton:
         if primary:
             content = ft.Row(
                 spacing=8,
@@ -437,59 +525,84 @@ def build_sync_view(
                     ),
                 },
                 elevation=0,
-                shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_MD),
+                shape=ft.RoundedRectangleBorder(radius=28),
                 padding=ft.Padding(
-                    theme.SPACE_MD, 14, theme.SPACE_MD, 14
+                    theme.SPACE_LG, 14, theme.SPACE_LG, 14
                 ),
             )
-            button: ft.FilledButton | ft.OutlinedButton = ft.FilledButton(
+            button = ft.FilledButton(
                 content=content,
-                height=54,
+                height=58,
                 style=style,
             )
         else:
-            content = ft.Row(
-                spacing=8,
-                alignment=ft.MainAxisAlignment.CENTER,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[
+            main_row_controls: list[ft.Control] = []
+            if icon:
+                main_row_controls.append(ft.Icon(icon, size=20))
+            main_row_controls.append(
+                ft.Text(
+                    label,
+                    size=13,
+                    weight=ft.FontWeight.W_600,
+                )
+            )
+            content_controls: list[ft.Control] = [
+                ft.Row(
+                    spacing=7,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=main_row_controls,
+                )
+            ]
+            if direction:
+                content_controls.append(
                     ft.Text(
-                        label,
-                        size=14,
-                        weight=ft.FontWeight.W_500,
+                        direction,
+                        size=9,
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                        text_align=ft.TextAlign.CENTER,
+                        no_wrap=False,
                     )
-                ],
+                )
+            content = ft.Column(
+                spacing=1,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=content_controls,
             )
             style = ft.ButtonStyle(
                 color=ft.Colors.ON_SURFACE,
+                bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
                 side=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT),
-                shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_MD),
+                shape=ft.RoundedRectangleBorder(radius=18),
                 padding=ft.Padding(
-                    theme.SPACE_MD, 11, theme.SPACE_MD, 11
+                    theme.SPACE_SM, 9, theme.SPACE_SM, 9
                 ),
             )
             button = ft.OutlinedButton(
                 content=content,
-                height=46,
+                height=66,
                 style=style,
             )
         button.expand = True
-        return ft.Row(spacing=0, controls=[button])
+        return button
 
-    one_click_wrapper = _action_button("一键双向同步", primary=True)
-    activity_wrapper = _action_button(
-        "iGPSPORT → Intervals.icu", primary=False
+    one_click_button = _action_button("一键双向同步", primary=True)
+    activity_button = _action_button(
+        "仅同步骑行活动",
+        primary=False,
+        icon=ft.Icons.DIRECTIONS_BIKE_ROUNDED,
+        direction="iGPSPORT → Intervals.icu",
     )
-    workout_wrapper = _action_button(
-        "Intervals.icu → iGPSPORT", primary=False
+    workout_button = _action_button(
+        "仅推送训练课程",
+        primary=False,
+        icon=ft.Icons.CALENDAR_MONTH_ROUNDED,
+        direction="Intervals.icu → iGPSPORT",
     )
-    one_click_button = one_click_wrapper.controls[0]
-    activity_button = activity_wrapper.controls[0]
-    workout_button = workout_wrapper.controls[0]
     action_buttons: list[ft.FilledButton | ft.OutlinedButton] = [
-        one_click_button,  # type: ignore[list-item]
-        activity_button,  # type: ignore[list-item]
-        workout_button,  # type: ignore[list-item]
+        one_click_button,
+        activity_button,
+        workout_button,
     ]
 
     busy = False
@@ -791,19 +904,17 @@ def build_sync_view(
     control = ft.Column(
         spacing=11,
         controls=[
-            ft.Row(
-                spacing=10,
-                controls=[igp_card, intervals_card],
-            ),
+            connection_card,
             log_panel,
             result_area,
-            progress_area,
             ft.Column(
                 spacing=8,
                 controls=[
-                    one_click_wrapper,
-                    activity_wrapper,
-                    workout_wrapper,
+                    ft.Row(spacing=0, controls=[one_click_button]),
+                    ft.Row(
+                        spacing=8,
+                        controls=[activity_button, workout_button],
+                    ),
                 ],
             ),
             ft.Container(height=4),

@@ -112,11 +112,17 @@ def _metric_value(view: ft.Control, label: str) -> str:
 
 def _log_texts(view: ft.Control) -> list[str]:
     log_list = _find_by_key(view, "sync-log-list")
-    return [
-        str(child.value)
-        for child in log_list.controls
-        if isinstance(child, ft.Text)
-    ]
+    messages: list[str] = []
+    for child in log_list.controls:
+        if isinstance(child, ft.Text):
+            messages.append(str(child.value))
+        elif isinstance(child, ft.Row):
+            texts = [
+                item for item in child.controls if isinstance(item, ft.Text)
+            ]
+            if texts:
+                messages.append(str(texts[-1].value))
+    return messages
 
 
 @pytest.fixture
@@ -183,6 +189,10 @@ def test_sync_view_has_new_layout_top_expanded_log_and_brand_buttons(
 
     assert _find_by_key(view, "sync-progress").visible is False
     assert _find_by_key(view, "sync-result").visible is True
+    assert (
+        _find_by_key(view, "sync-result").bgcolor
+        == ft.Colors.SURFACE_CONTAINER_LOW
+    )
     assert _find_by_key(view, "sync-log-body").visible is True
     log_list = _find_by_key(view, "sync-log-list")
     assert isinstance(log_list, ft.ListView)
@@ -201,8 +211,8 @@ def test_sync_view_has_new_layout_top_expanded_log_and_brand_buttons(
     assert isinstance(primary, ft.FilledButton)
     assert primary.style.bgcolor[ft.ControlState.DEFAULT] == "#F58220"
     assert primary.style.color[ft.ControlState.DEFAULT] == "#FFFFFF"
-    assert _find_button(view, "iGPSPORT → Intervals.icu").disabled is False
-    assert _find_button(view, "Intervals.icu → iGPSPORT").disabled is False
+    assert _find_button(view, "仅同步骑行活动").disabled is False
+    assert _find_button(view, "仅推送训练课程").disabled is False
     assert _metric_value(view, "成功数量") == "0"
     assert _metric_value(view, "失败数量") == "0"
     assert _metric_value(view, "跳过数量") == "0"
@@ -273,6 +283,10 @@ def test_one_click_shows_latest_first_result_stats_and_restores_ui(
     assert "训练课程推送：推送成功 3，跳过 2，失败 0。" in joined
 
     assert _find_by_key(view, "sync-result").visible is True
+    assert (
+        _find_by_key(view, "sync-result").bgcolor
+        == ft.Colors.TERTIARY_CONTAINER
+    )
     assert _metric_value(view, "成功数量") == "5"
     assert _metric_value(view, "失败数量") == "0"
     assert _metric_value(view, "跳过数量") == "4"
@@ -295,8 +309,8 @@ def test_one_click_shows_latest_first_result_stats_and_restores_ui(
     assert _find_by_key(view, "sync-progress").visible is False
     assert _find_by_key(view, "sync-log-body").visible is True
     assert _find_button(view, "一键双向同步").disabled is False
-    assert _find_button(view, "iGPSPORT → Intervals.icu").disabled is False
-    assert _find_button(view, "Intervals.icu → iGPSPORT").disabled is False
+    assert _find_button(view, "仅同步骑行活动").disabled is False
+    assert _find_button(view, "仅推送训练课程").disabled is False
 
     assert config_module.load().uploaded_activities == {"1": "a", "2": "b"}
     assert config_module.load().uploaded_workouts == {"event-1": 101}
@@ -330,6 +344,10 @@ def test_first_stage_error_stops_workouts_and_restores_ui(
     assert _metric_value(view, "成功数量") == "0"
     assert _metric_value(view, "失败数量") == "1"
     assert _metric_value(view, "跳过数量") == "0"
+    assert (
+        _find_by_key(view, "sync-result").bgcolor
+        == ft.Colors.ERROR_CONTAINER
+    )
     assert _find_by_key(view, "sync-progress").visible is False
     assert _find_button(view, "一键双向同步").disabled is False
     assert any(
@@ -363,6 +381,10 @@ def test_second_stage_error_preserves_activity_and_restores_ui(
     assert _metric_value(view, "成功数量") == "1"
     assert _metric_value(view, "失败数量") == "1"
     assert _metric_value(view, "跳过数量") == "0"
+    assert (
+        _find_by_key(view, "sync-result").bgcolor
+        == ft.Colors.ERROR_CONTAINER
+    )
     assert _find_by_key(view, "sync-progress").visible is False
     assert _find_button(view, "一键双向同步").disabled is False
     assert any(
@@ -385,7 +407,7 @@ def test_workout_only_shows_cloud_hint(saved_config, monkeypatch):
     )
 
     view = sync_view.build_sync_view(page, saved_config, _store()).control
-    asyncio.run(_find_button(view, "Intervals.icu → iGPSPORT").on_click(None))
+    asyncio.run(_find_button(view, "仅推送训练课程").on_click(None))
 
     logs = "\n".join(_log_texts(view))
     assert "训练课程推送：推送成功 1，跳过 0，失败 0。" in logs
@@ -432,8 +454,8 @@ def test_one_click_guard_prevents_duplicate_start_and_recovers_on_crash(
         assert button.disabled is True
         assert progress_area.visible is True
         assert result_area.visible is True
-        assert _find_button(view, "iGPSPORT → Intervals.icu").disabled is True
-        assert _find_button(view, "Intervals.icu → iGPSPORT").disabled is True
+        assert _find_button(view, "仅同步骑行活动").disabled is True
+        assert _find_button(view, "仅推送训练课程").disabled is True
 
         # A second click while the first job is blocked must not start work.
         asyncio.run(button.on_click(None))
@@ -450,9 +472,13 @@ def test_one_click_guard_prevents_duplicate_start_and_recovers_on_crash(
     assert button.disabled is False
     assert progress_area.visible is False
     assert result_area.visible is True
-    assert _find_button(view, "iGPSPORT → Intervals.icu").disabled is False
+    assert _find_button(view, "仅同步骑行活动").disabled is False
     assert "✗ 同步异常：network failed" in "\n".join(_log_texts(view))
     assert _metric_value(view, "失败数量") == "1"
+    assert (
+        _find_by_key(view, "sync-result").bgcolor
+        == ft.Colors.ERROR_CONTAINER
+    )
 
 
 def test_connection_refresh_hook_updates_both_cards(saved_config):
@@ -487,7 +513,7 @@ def test_log_is_bounded_and_keeps_latest_entries(saved_config, monkeypatch):
     view = sync_view.build_sync_view(page, saved_config, _store()).control
 
     asyncio.run(
-        _find_button(view, "iGPSPORT → Intervals.icu").on_click(None)
+        _find_button(view, "仅同步骑行活动").on_click(None)
     )
 
     logs = _log_texts(view)
