@@ -80,6 +80,14 @@ async def _app(page: ft.Page) -> None:
         page.window.min_width = 400
         page.window.min_height = 560
 
+    def _on_platform_brightness_change(_: ft.Event) -> None:
+        # Semantic Material colors are resolved by Flutter against the active
+        # theme; nudging the page guarantees the new theme is painted even on
+        # clients that do not rebuild the root Scaffold automatically.
+        page.update()
+
+    page.on_platform_brightness_change = _on_platform_brightness_change
+
     config = config_module.load()
 
     store, storage = _secret_store_for_platform(page.platform)
