@@ -36,6 +36,31 @@ def test_android_permissions_are_minimal():
     assert permissions == {"android.permission.INTERNET": True}
 
 
+def test_arm64_legacy_clean_build_config_is_preserved():
+    flet = _pyproject()["tool"]["flet"]
+    assert flet["android"]["target_arch"] == ["arm64-v8a"]
+    exclude = set(flet["android"]["app"]["exclude"])
+    assert {".venv", ".git", ".github", "tests", "docs"} <= exclude
+
+    template = (
+        ROOT
+        / ".github/flet-build-template-legacy-0861"
+        / "{{cookiecutter.out_dir}}"
+        / "android/app/build.gradle.kts"
+    )
+    assert template.exists()
+    assert "useLegacyPackaging = true" in template.read_text(encoding="utf-8")
+
+    workflow = (
+        ROOT / ".github/workflows/build-android-apk.yml"
+    ).read_text(encoding="utf-8")
+    assert "extra-args: --template .github/flet-build-template-legacy-0861" in workflow
+    assert "apk_probe.py" in workflow
+    assert "--expect-abi arm64-v8a" in workflow
+    assert "--expect-so-mode deflated" in workflow
+    assert "--expect-clean" in workflow
+
+
 def test_removed_dependencies_are_gone():
     dependencies = _pyproject()["project"]["dependencies"]
     joined = "\n".join(dependencies).lower()
@@ -114,7 +139,7 @@ def test_android_workflow_targets_minimal_branch_and_new_identity():
     workflow = (
         ROOT / ".github/workflows/build-android-apk.yml"
     ).read_text(encoding="utf-8")
-    assert "feature/minimal-android-app" in workflow
+    assert "feature/new-ui-rebrand" in workflow
     assert "flet-dev/flet-build-action@v1" in workflow
     assert "com.lihui2110.intervalssync" in workflow
     assert "iGPSPORT同步助手" in workflow

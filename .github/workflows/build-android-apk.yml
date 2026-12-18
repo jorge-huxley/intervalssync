@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/minimal-android-app
+      - feature/new-ui-rebrand
 
 permissions:
   contents: read
@@ -52,6 +52,7 @@ jobs:
           runner-python-version: "3.13"
           bundled-python-version: "3.13"
           build-number: ${{ github.run_number }}
+          extra-args: --template .github/flet-build-template-legacy-0861
           cache: true
 
       - name: Verify APK output and archive contents
@@ -115,6 +116,14 @@ jobs:
               echo "::error::${apk} does not contain AndroidManifest.xml"
               exit 1
             fi
+
+            # Guard the verified ARM64 Legacy clean packaging contract:
+            # only arm64-v8a, compressed native libraries, no .venv/.git/
+            # tests/docs/.github inside the Python application archive.
+            python3 .github/scripts/apk_probe.py "${apk}" \
+              --expect-abi arm64-v8a \
+              --expect-so-mode deflated \
+              --expect-clean
 
             aapt_bin=""
             for candidate in \

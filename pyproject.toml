@@ -53,6 +53,32 @@ company = "lihui2110"
 # allowed in the segments. Change if you fork.
 bundle_id = "com.lihui2110.intervalssync"
 
+# Android builds use the same ARM64 Legacy clean package that was validated
+# at 39,143,710 bytes on the size-experiment branch.
+[tool.flet.android]
+target_arch = ["arm64-v8a"]
+
+# Never package the build host's virtual environment, VCS metadata, tests,
+# docs, or repository tooling into the Python application archive. The build
+# workflow also passes the verified Legacy Packaging template.
+[tool.flet.android.app]
+exclude = [
+    ".venv",
+    ".git",
+    ".github",
+    ".pytest_cache",
+    ".env",
+    ".env.example",
+    "tests",
+    "docs",
+    "uv.lock",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    ".gitignore",
+    ".python-version",
+]
+
 # Android permissions baked into AndroidManifest.xml by `flet build apk`.
 [tool.flet.android.permission]
 "android.permission.INTERNET" = true
