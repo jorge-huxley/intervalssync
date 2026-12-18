@@ -6,6 +6,11 @@ from intervalssync.gui import app
 from intervalssync.gui import secrets as secrets_module
 
 
+def test_app_uses_chinese_branding():
+    assert app.APP_TITLE == "iGPSPORT 同步助手"
+    assert app.APP_SUBTITLE == "iGPSPORT 与 Intervals.icu 双向同步工具"
+
+
 def test_permission_handler_skips_unsupported_desktop_platforms():
     assert not app._supports_permission_handler(ft.PagePlatform.MACOS)
     assert not app._supports_permission_handler(ft.PagePlatform.LINUX)

@@ -1,4 +1,4 @@
-"""GUI helpers for iGPSPORT profile / zone sync."""
+"""iGPSPORT 账号档案与区间同步的界面辅助函数。"""
 
 from __future__ import annotations
 
@@ -101,19 +101,28 @@ def _save_declined_fingerprint(
 
 def _sync_success_message(result: ProfileSyncResult) -> str:
     if result.after is None:
-        return "iGPSPORT profile updated."
+        return "iGPSPORT 账号档案已更新。"
     member = result.after.get("member")
     if not isinstance(member, dict):
-        return "iGPSPORT profile updated."
+        return "iGPSPORT 账号档案已更新。"
     parts: list[str] = []
-    for key, label in (("ftp", "FTP"), ("lthr", "LTHR"), ("mhr", "max HR")):
+    for key, label in (("ftp", "FTP"), ("lthr", "LTHR"), ("mhr", "最大心率")):
         if key in member:
             parts.append(f"{label} {member[key]}")
     if result.weight_after is not None:
-        parts.append(f"weight {result.weight_after}")
+        parts.append(f"体重 {result.weight_after}")
     if parts:
-        return "iGPSPORT profile updated — " + ", ".join(parts) + "."
-    return "iGPSPORT profile updated."
+        return "iGPSPORT 账号档案已更新：" + "，".join(parts) + "。"
+    return "iGPSPORT 账号档案已更新。"
+
+
+def _localize_difference(difference: str) -> str:
+    text = difference
+    text = text.replace("max HR:", "最大心率：")
+    text = text.replace("Weight:", "体重：")
+    text = text.replace("FTP:", "FTP：")
+    text = text.replace("LTHR:", "LTHR：")
+    return text
 
 
 async def sync_with_feedback(
@@ -127,14 +136,14 @@ async def sync_with_feedback(
     if creds is None:
         page.show_dialog(
             ft.SnackBar(
-                ft.Text("Add iGPSPORT credentials and intervals.icu API key in Settings first.")
+                ft.Text("请先在设置中填写 iGPSPORT 账号密码和 Intervals.icu API Key。")
             )
         )
         page.update()
         return False
 
     igp_password, api_key = creds
-    page.show_dialog(ft.SnackBar(ft.Text("Updating iGPSPORT profile…")))
+    page.show_dialog(ft.SnackBar(ft.Text("正在更新 iGPSPORT 账号档案…")))
     page.update()
 
     def _run_sync() -> tuple[bool, str]:
@@ -144,7 +153,7 @@ async def sync_with_feedback(
         except SyncError as exc:
             return False, str(exc)
         except Exception as exc:  # noqa: BLE001 — surface any failure to the user
-            return False, f"Unexpected error: {exc}"
+            return False, f"意外错误：{exc}"
 
     ok, message = await asyncio.to_thread(_run_sync)
     if ok and clear_declined:
@@ -179,34 +188,38 @@ async def prompt_if_needed(
         await sync_with_feedback(page, config, store)
 
     difference_lines = [
-        ft.Text(f"• {diff}", size=13, color=colors["text"])
+        ft.Text(
+            f"• {_localize_difference(diff)}",
+            size=13,
+            color=colors["text"],
+        )
         for diff in status.differences
     ]
     page.show_dialog(
         ft.AlertDialog(
             modal=True,
             shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_MD),
-            title=theme.display_text("Update iGPSPORT profile?", size=20),
+            title=theme.display_text("更新 iGPSPORT 账号档案？", size=20),
             content=ft.Column(
                 tight=True,
                 spacing=theme.SPACE_SM,
                 controls=[
                     ft.Text(
-                        "Your iGPSPORT profile differs from intervals.icu:",
+                        "你的 iGPSPORT 账号档案与 intervals.icu 不一致：",
                         size=13,
                         color=colors["text_muted"],
                     ),
                     *difference_lines,
                     ft.Text(
-                        "Power/HR zones and weight will be updated too.",
+                        "功率区间、心率区间和体重也会一并更新。",
                         size=12,
                         color=colors["text_muted"],
                     ),
                 ],
             ),
             actions=[
-                ft.TextButton("Not now", on_click=dismiss),
-                ft.TextButton("Update now", on_click=update_now),
+                ft.TextButton("暂不更新", on_click=dismiss),
+                ft.TextButton("立即更新", on_click=update_now),
             ],
         )
     )
@@ -215,11 +228,18 @@ async def prompt_if_needed(
 
 def format_threshold_status(status: ProfileThresholdStatus | None) -> str:
     if status is None:
-        return "Could not check profile status."
+        return "无法检查账号档案状态。"
     if not status.needs_sync:
-        return "In sync with intervals.icu."
+        return "已与 intervals.icu 同步。"
     if len(status.differences) == 1:
-        return f"Out of sync: {status.differences[0]}"
-    return "Out of sync: " + ", ".join(
-        diff.split(":")[0] for diff in status.differences
-    )
+        return "未同步：" + _localize_difference(status.differences[0])
+    labels = []
+    for diff in status.differences:
+        label = diff.split(":", 1)[0]
+        labels.append(
+            {
+                "max HR": "最大心率",
+                "Weight": "体重",
+            }.get(label, label)
+        )
+    return "未同步：" + "、".join(labels)

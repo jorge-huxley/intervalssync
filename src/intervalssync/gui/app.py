@@ -35,7 +35,8 @@ _PERMISSION_HANDLER_PLATFORMS = {
 # singular "Download"). Used when the user opts in and grants storage access.
 ANDROID_DOWNLOADS = "/storage/emulated/0/Download/intervalssync-fit"
 
-APP_TITLE = "Intervals Sync"
+APP_TITLE = "iGPSPORT 同步助手"
+APP_SUBTITLE = "iGPSPORT 与 Intervals.icu 双向同步工具"
 APP_ICON = "icon.png"
 
 
@@ -58,6 +59,20 @@ async def _has_credentials(
     if config.enable_bryton and config.bryton_user and await store.get(secrets_module.BRYTON_PASSWORD):
         return True
     return False
+
+
+async def _connection_flags(
+    config: config_module.AppConfig,
+    store: secrets_module.SecretStore,
+) -> tuple[bool, bool]:
+    """Return local connection indicators for iGPSPORT and intervals.icu."""
+    igpsport = bool(
+        config.enable_igpsport
+        and config.igp_user
+        and await store.get(secrets_module.IGP_PASSWORD)
+    )
+    intervals = bool(await store.get(secrets_module.INTERVALS_API_KEY))
+    return igpsport, intervals
 
 
 def _supports_permission_handler(platform: ft.PagePlatform) -> bool:
@@ -132,14 +147,14 @@ async def _app(page: ft.Page) -> None:
         if latest:
             page.show_dialog(
                 ft.SnackBar(
-                    content=ft.Text(f"Update available: v{latest}"),
-                    action="View",
+                    content=ft.Text(f"发现新版本：v{latest}"),
+                    action="查看",
                     on_action=open_releases,
                     duration=8000,
                 )
             )
         elif not quiet_when_current:
-            page.show_dialog(ft.SnackBar(ft.Text("You're on the latest version.")))
+            page.show_dialog(ft.SnackBar(ft.Text("当前已是最新版本。")))
         page.update()
 
     async def check_updates_now(_: ft.ControlEvent) -> None:
@@ -153,7 +168,7 @@ async def _app(page: ft.Page) -> None:
             ft.AlertDialog(
                 modal=True,
                 shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_MD),
-                title=theme.display_text("About", size=22),
+                title=theme.display_text("关于", size=22),
                 content=ft.Column(
                     tight=True,
                     spacing=theme.SPACE_SM,
@@ -164,25 +179,25 @@ async def _app(page: ft.Page) -> None:
                             color=colors["text"],
                         ),
                         ft.Text(
-                            f"Version {__version__}",
+                            f"版本 {__version__}",
                             size=13,
                             color=colors["text_muted"],
                         ),
                         ft.Text(
-                            "Sync rides and planned workouts between iGPSPORT, "
-                            "Bryton Active, and intervals.icu.",
+                            "在 iGPSPORT、Bryton Active 与 intervals.icu 之间"
+                            "同步骑行活动和计划训练课程。",
                             size=13,
                             color=colors["text_muted"],
                         ),
                     ],
                 ),
                 actions=[
-                    ft.TextButton("Check for updates", on_click=check_updates_now),
+                    ft.TextButton("检查更新", on_click=check_updates_now),
                     ft.TextButton(
                         "GitHub",
                         url="https://github.com/jorge-huxley/intervalssync",
                     ),
-                    ft.TextButton("Close", on_click=lambda _: page.pop_dialog()),
+                    ft.TextButton("关闭", on_click=lambda _: page.pop_dialog()),
                 ],
             )
         )
@@ -215,7 +230,7 @@ async def _app(page: ft.Page) -> None:
                                 controls=[
                                     theme.display_text(APP_TITLE, size=18, color=colors["text"]),
                                     ft.Text(
-                                        "iGPSPORT · Bryton · intervals.icu",
+                                        APP_SUBTITLE,
                                         size=11,
                                         color=colors["text_muted"],
                                     ),
@@ -229,7 +244,7 @@ async def _app(page: ft.Page) -> None:
                             support_gamification.kofi_header_button(page),
                             ft.IconButton(
                                 icon=ft.Icons.INFO_OUTLINE,
-                                tooltip="About",
+                                tooltip="关于",
                                 icon_color=colors["text_muted"],
                                 on_click=show_about,
                             ),
@@ -250,7 +265,18 @@ async def _app(page: ft.Page) -> None:
     async def show_sync(_: ft.ControlEvent | None = None) -> None:
         nonlocal current_tab
         current_tab = _TAB_SYNC
-        body.content = _scrollable(build_sync_view(page, config, store))
+        igpsport_connected, intervals_connected = await _connection_flags(
+            config, store
+        )
+        body.content = _scrollable(
+            build_sync_view(
+                page,
+                config,
+                store,
+                igpsport_connected=igpsport_connected,
+                intervals_connected=intervals_connected,
+            )
+        )
         header_slot.content = _header()
         _update_nav()
         _refresh_bg()
@@ -279,8 +305,8 @@ async def _app(page: ft.Page) -> None:
         _refresh_bg()
         page.update()
 
-    sync_tab = ft.TextButton("Sync", on_click=show_sync)
-    settings_tab = ft.TextButton("Settings", on_click=show_settings)
+    sync_tab = ft.TextButton("同步", on_click=show_sync)
+    settings_tab = ft.TextButton("设置", on_click=show_settings)
     desktop_tabs = ft.Container(
         content=ft.Row(
             alignment=ft.MainAxisAlignment.CENTER,

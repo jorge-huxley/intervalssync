@@ -1,4 +1,4 @@
-"""Lifetime sync stats, milestone celebrations, and Ko-fi support UI."""
+"""累计同步统计、里程碑庆祝与支持开发界面。"""
 
 from __future__ import annotations
 
@@ -18,28 +18,28 @@ KOFI_URL = "https://ko-fi.com/jorge_huxley"
 MILESTONES = [5, 25, 50, 100, 250, 500, 1000]
 
 _MILESTONE_TITLES: dict[int, str] = {
-    5: "Domestique status!",
-    25: "Quarter century!",
-    50: "Half century!",
-    100: "Century!",
-    250: "Grand tour stage!",
-    500: "Monument ride!",
-    1000: "Legend status!",
+    5: "副将达成！",
+    25: "25 次同步达成！",
+    50: "50 次同步达成！",
+    100: "100 次同步达成！",
+    250: "250 次同步达成！",
+    500: "500 次同步达成！",
+    1000: "传奇达成！",
 }
 
 _MILESTONE_MESSAGES: dict[int, str] = {
-    5: "Five activities synced on autopilot. Your training log just got a lot easier.",
-    25: "Twenty-five rides across, hands-free. You're in a proper rhythm now.",
-    50: "Fifty transfers done — that's a serious stack of saved clicks.",
-    100: "One hundred activities on autopilot. Every ride, right where it belongs.",
-    250: "250 syncs deep. Your data flows like a freshly-oiled drivetrain.",
-    500: "Five hundred transfers. That's real dedication — and a lot of saved time.",
-    1000: "One thousand syncs. You've officially reached legend status.",
+    5: "已有 5 次同步自动完成，训练记录整理起来轻松多了。",
+    25: "25 次同步顺利完成，已经形成稳定节奏。",
+    50: "50 次同步完成，省下了大量重复点击。",
+    100: "100 次同步完成，每次骑行都放到了正确的位置。",
+    250: "250 次同步，数据流转像刚保养过的传动系统一样顺畅。",
+    500: "500 次同步，坚持本身就是一种热爱。",
+    1000: "1000 次同步，正式达成传奇。",
 }
 
 _KOFI_LINE = (
-    "Intervals Sync is free and built in spare time. "
-    "A small Ko-fi keeps it rolling."
+    "iGPSPORT 同步助手免费维护。"
+    "如果它节省了你的时间，欢迎请开发者喝杯咖啡。"
 )
 
 _CONFETTI_COLORS = (
@@ -71,20 +71,20 @@ def total_uploads(config: config_module.AppConfig) -> int:
 
 def rank_for(total: int) -> str:
     if total <= 0:
-        return "Rookie"
+        return "新手"
     if total < 5:
-        return "Warm-up lap"
+        return "热身"
     if total < 10:
-        return "Domestique"
+        return "副将"
     if total < 25:
-        return "Breakaway"
+        return "突围"
     if total < 50:
-        return "Climber"
+        return "爬坡手"
     if total < 100:
-        return "Sprinter"
+        return "冲刺手"
     if total < 250:
-        return "Century rider"
-    return "Grand tourer"
+        return "百公里骑手"
+    return "环赛老手"
 
 
 def next_milestone(total: int) -> int | None:
@@ -116,14 +116,13 @@ def progress_fraction(total: int) -> float:
 
 
 def milestone_title(milestone: int) -> str:
-    return _MILESTONE_TITLES.get(milestone, f"{milestone} transfers!")
+    return _MILESTONE_TITLES.get(milestone, f"{milestone} 次同步！")
 
 
 def milestone_message(milestone: int) -> str:
     return _MILESTONE_MESSAGES.get(
         milestone,
-        f"{milestone} activities synced on autopilot. Nice work keeping your "
-        "training data flowing.",
+        f"已完成 {milestone} 次同步，感谢你持续整理训练数据。",
     )
 
 
@@ -162,25 +161,22 @@ def record_uploads(
 def _breakdown_text(config: config_module.AppConfig) -> str:
     activities = config.lifetime_activities_uploaded
     workouts = config.lifetime_workouts_uploaded
-    activity_word = "activity" if activities == 1 else "activities"
-    workout_word = "workout" if workouts == 1 else "workouts"
-    return f"{activities} {activity_word} · {workouts} {workout_word}"
+    return f"活动 {activities} · 训练课程 {workouts}"
 
 
 def _target_text(total: int) -> str:
     nxt = next_milestone(total)
     if nxt is None:
-        return "Every milestone cleared"
-    return f"Next milestone · {nxt}"
+        return "已达成全部里程碑"
+    return f"下一个里程碑 · {nxt}"
 
 
 def _remaining_text(total: int) -> str:
     nxt = next_milestone(total)
     if nxt is None:
-        return "Legend"
+        return "传奇"
     remaining = nxt - total
-    word = "sync" if remaining == 1 else "syncs"
-    return f"{remaining} {word} to go"
+    return f"还差 {remaining} 次同步"
 
 
 def update_stats_display(
@@ -222,7 +218,7 @@ def build_stats_card(
         font_family=theme.FONT_DISPLAY,
     )
     eyebrow = ft.Text(
-        "LIFETIME SYNCS",
+        "累计同步次数",
         size=10,
         weight=ft.FontWeight.W_700,
         color=colors["text_muted"],
@@ -300,7 +296,7 @@ def build_stats_card(
                 top_row,
                 progress,
                 ft.TextButton(
-                    "Saved you time? Buy me a coffee",
+                    "节省了时间？请我喝杯咖啡",
                     url=KOFI_URL,
                     style=ft.ButtonStyle(
                         color=colors["text_muted"],
@@ -323,16 +319,16 @@ async def show_kofi_dialog(page: ft.Page) -> None:
         ft.AlertDialog(
             modal=True,
             shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_MD),
-            title=theme.display_text("Support development", size=22),
+            title=theme.display_text("支持开发", size=22),
             content=ft.Text(
-                "If Intervals Sync saves you time, consider supporting development on Ko-fi. "
-                "Tips help fund bug fixes, releases, and new features.",
+                "如果 iGPSPORT 同步助手节省了你的时间，欢迎在 Ko-fi 上支持开发。"
+                "赞助会用于修复问题、发布新版本和开发新功能。",
                 size=13,
                 color=colors["text_muted"],
             ),
             actions=[
-                ft.TextButton("Not now", on_click=lambda _: page.pop_dialog()),
-                ft.TextButton("Support on Ko-fi", url=KOFI_URL),
+                ft.TextButton("暂不支持", on_click=lambda _: page.pop_dialog()),
+                ft.TextButton("在 Ko-fi 上支持", url=KOFI_URL),
             ],
         )
     )
@@ -347,7 +343,7 @@ def kofi_header_button(page: ft.Page) -> ft.IconButton:
 
     return ft.IconButton(
         icon=ft.Icons.LOCAL_CAFE_OUTLINED,
-        tooltip="Support on Ko-fi",
+        tooltip="在 Ko-fi 上支持开发",
         icon_color=colors["text_muted"],
         on_click=on_click,
     )
@@ -447,7 +443,7 @@ async def show_milestone_dialog(page: ft.Page, milestone: int) -> None:
         controls=[
             big_number,
             ft.Text(
-                "SYNCS COMPLETED",
+                "次同步完成",
                 size=11,
                 weight=ft.FontWeight.W_600,
                 color=colors["text_muted"],
@@ -495,9 +491,9 @@ async def show_milestone_dialog(page: ft.Page, milestone: int) -> None:
             shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_MD),
             content=content,
             actions=[
-                ft.TextButton("Buy me a coffee", url=KOFI_URL),
+                ft.TextButton("请我喝杯咖啡", url=KOFI_URL),
                 ft.FilledButton(
-                    "Keep rolling",
+                    "继续骑行",
                     on_click=lambda _: page.pop_dialog(),
                 ),
             ],
@@ -563,7 +559,7 @@ def build_dev_milestone_panel(
 ) -> ft.Container:
     colors = theme.palette(page)
     total_field = ft.TextField(
-        label="Total transfers",
+        label="累计同步次数",
         value=str(total_uploads(config)),
         keyboard_type=ft.KeyboardType.NUMBER,
         width=140,
@@ -619,7 +615,7 @@ def build_dev_milestone_panel(
             spacing=theme.SPACE_SM,
             controls=[
                 ft.Text(
-                    "DEV milestone testing (INTERVALSSYNC_DEV_GAMIFICATION=1)",
+                    "开发模式：里程碑测试（INTERVALSSYNC_DEV_GAMIFICATION=1）",
                     size=11,
                     weight=ft.FontWeight.W_600,
                     color=ft.Colors.ORANGE_400,
@@ -628,24 +624,24 @@ def build_dev_milestone_panel(
                     wrap=True,
                     spacing=theme.SPACE_SM,
                     controls=[
-                        ft.OutlinedButton("+1 activity", on_click=on_bump(activities=1)),
-                        ft.OutlinedButton("+1 workout", on_click=on_bump(workouts=1)),
-                        ft.OutlinedButton("+5 transfers", on_click=on_bump(activities=5)),
-                        ft.OutlinedButton("Reset stats", on_click=on_reset),
+                        ft.OutlinedButton("+1 条活动", on_click=on_bump(activities=1)),
+                        ft.OutlinedButton("+1 个训练课程", on_click=on_bump(workouts=1)),
+                        ft.OutlinedButton("+5 次同步", on_click=on_bump(activities=5)),
+                        ft.OutlinedButton("重置统计", on_click=on_reset),
                     ],
                 ),
                 ft.Row(
                     spacing=theme.SPACE_SM,
                     controls=[
                         total_field,
-                        ft.OutlinedButton("Set total", on_click=on_apply_total),
+                        ft.OutlinedButton("设置总数", on_click=on_apply_total),
                     ],
                 ),
                 ft.Row(
                     wrap=True,
                     spacing=0,
                     controls=[
-                        ft.Text("Preview popup:", size=11, color=colors["text_muted"]),
+                        ft.Text("预览弹窗：", size=11, color=colors["text_muted"]),
                         *preview_buttons,
                     ],
                 ),

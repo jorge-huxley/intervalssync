@@ -7,16 +7,16 @@ from intervalssync.gui import support_gamification as gamification
 
 
 def test_rank_for_tiers():
-    assert gamification.rank_for(0) == "Rookie"
-    assert gamification.rank_for(1) == "Warm-up lap"
-    assert gamification.rank_for(4) == "Warm-up lap"
-    assert gamification.rank_for(5) == "Domestique"
-    assert gamification.rank_for(10) == "Breakaway"
-    assert gamification.rank_for(25) == "Climber"
-    assert gamification.rank_for(50) == "Sprinter"
-    assert gamification.rank_for(100) == "Century rider"
-    assert gamification.rank_for(250) == "Grand tourer"
-    assert gamification.rank_for(1000) == "Grand tourer"
+    assert gamification.rank_for(0) == "新手"
+    assert gamification.rank_for(1) == "热身"
+    assert gamification.rank_for(4) == "热身"
+    assert gamification.rank_for(5) == "副将"
+    assert gamification.rank_for(10) == "突围"
+    assert gamification.rank_for(25) == "爬坡手"
+    assert gamification.rank_for(50) == "冲刺手"
+    assert gamification.rank_for(100) == "百公里骑手"
+    assert gamification.rank_for(250) == "环赛老手"
+    assert gamification.rank_for(1000) == "环赛老手"
 
 
 def test_next_milestone_and_progress():
@@ -87,6 +87,6 @@ def test_record_uploads_returns_highest_crossed_milestone(tmp_path, monkeypatch)
 
 
 def test_milestone_title():
-    assert gamification.milestone_title(5) == "Domestique status!"
-    assert gamification.milestone_title(100) == "Century!"
-    assert gamification.milestone_title(999) == "999 transfers!"
+    assert gamification.milestone_title(5) == "副将达成！"
+    assert gamification.milestone_title(100) == "100 次同步达成！"
+    assert gamification.milestone_title(999) == "999 次同步！"

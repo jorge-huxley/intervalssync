@@ -1,4 +1,4 @@
-"""Exercise activity persistence through the GUI's sync button."""
+"""Exercise activity persistence through the GUI's activity-only sync button."""
 
 import asyncio
 from types import SimpleNamespace
@@ -21,6 +21,17 @@ def _walk(control):
         yield from _walk(child)
 
 
+def _button_label(button):
+    return next(
+        (
+            str(child.value)
+            for child in _walk(button)
+            if isinstance(child, ft.Text) and child.value
+        ),
+        "",
+    )
+
+
 def _click_sync(config):
     page = SimpleNamespace(
         platform=ft.PagePlatform.WINDOWS,
@@ -30,7 +41,12 @@ def _click_sync(config):
     )
     store = SimpleNamespace(get=AsyncMock(return_value="offline-test-value"))
     view = sync_view.build_sync_view(page, config, store)
-    button = next(c for c in _walk(view) if isinstance(c, ft.FilledButton))
+    button = next(
+        c
+        for c in _walk(view)
+        if isinstance(c, (ft.FilledButton, ft.OutlinedButton))
+        and _button_label(c) == "仅同步骑行活动"
+    )
     asyncio.run(button.on_click(None))
     return "\n".join(str(c.value) for c in _walk(view) if isinstance(c, ft.Text))
 
@@ -62,12 +78,12 @@ def test_gui_remembers_link_after_restart(saved_config, monkeypatch):
     monkeypatch.setattr(core, "download_fit", download)
     monkeypatch.setattr(core, "upload_to_intervals", upload)
 
-    assert "linked 1" in _click_sync(saved_config)
+    assert "上传成功 0，已存在或跳过 1，失败 0" in _click_sync(saved_config)
     reloaded = config_module.load()
     assert reloaded.uploaded_activities == {"123": "existing-activity"}
     assert reloaded.lifetime_activities_uploaded == 0
 
-    assert "skipped 1" in _click_sync(reloaded)
+    assert "上传成功 0，已存在或跳过 1，失败 0" in _click_sync(reloaded)
     assert resolve.call_count == download.call_count == upload.call_count == 1
 
 
@@ -80,5 +96,5 @@ def test_gui_saves_pruning_and_links_when_sync_returns_failures(
         core.SyncResult(failed=1, activity_map=new_links, pruned_keys=["1"])
     )
 
-    assert "failed 1" in _click_sync(saved_config)
+    assert "上传成功 0，已存在或跳过 0，失败 1" in _click_sync(saved_config)
     assert config_module.load().uploaded_activities == {"3": "keep", **new_links}
