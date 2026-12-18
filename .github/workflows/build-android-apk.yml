@@ -1,0 +1,118 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/chinese-ui-one-click-sync
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Build Android APK with Flet
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: apk
+          # Match the project's .python-version / requires-python (3.13).
+          runner-python-version: "3.13"
+          bundled-python-version: "3.13"
+          build-number: ${{ github.run_number }}
+          cache: true
+
+      - name: Verify APK output and archive contents
+        shell: bash
+        env:
+          APK_OUTPUT_PATH: ${{ steps.build.outputs.output-path }}
+          APK_ARCHIVE_PATH: ${{ steps.build.outputs.archive-path }}
+        run: |
+          set -euo pipefail
+
+          echo "Flet raw output directory: ${APK_OUTPUT_PATH}"
+          echo "Flet archive: ${APK_ARCHIVE_PATH}"
+
+          if [ ! -d "${APK_OUTPUT_PATH}" ]; then
+            echo "::error::Flet APK output directory does not exist: ${APK_OUTPUT_PATH}"
+            exit 1
+          fi
+          if [ ! -s "${APK_ARCHIVE_PATH}" ]; then
+            echo "::error::Flet APK archive is missing or empty: ${APK_ARCHIVE_PATH}"
+            exit 1
+          fi
+
+          mapfile -t apk_files < <(
+            find "${APK_OUTPUT_PATH}" -type f -name '*.apk' -size +0c | sort
+          )
+          if [ "${#apk_files[@]}" -eq 0 ]; then
+            echo "::error::No non-empty .apk file was found in ${APK_OUTPUT_PATH}"
+            find "${APK_OUTPUT_PATH}" -maxdepth 4 -type f \
+              -printf '%p (%s bytes)\n' | sort | head -100
+            exit 1
+          fi
+
+          mapfile -t archive_entries < <(unzip -Z1 "${APK_ARCHIVE_PATH}")
+          archive_has_apk=0
+          for entry in "${archive_entries[@]}"; do
+            if [[ "${entry}" == *.apk ]]; then
+              archive_has_apk=1
+            fi
+          done
+          if [ "${archive_has_apk}" -ne 1 ]; then
+            echo "::error::The Flet archive does not contain an .apk file: ${APK_ARCHIVE_PATH}"
+            exit 1
+          fi
+
+          {
+            echo "## Android APK build"
+            echo
+            echo "- Raw build output: \`${APK_OUTPUT_PATH}\`"
+            echo "- Official Flet archive: \`${APK_ARCHIVE_PATH}\`"
+            echo "- Archive contains an APK: yes"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for apk in "${apk_files[@]}"; do
+            size=$(stat -c%s "${apk}")
+            sha256=$(sha256sum "${apk}" | awk '{print $1}')
+            if ! unzip -Z1 "${apk}" | grep -qx 'AndroidManifest.xml'; then
+              echo "::error::${apk} does not contain AndroidManifest.xml"
+              exit 1
+            fi
+            echo "APK: ${apk}"
+            echo "APK size: ${size} bytes"
+            echo "APK SHA256: ${sha256}"
+            {
+              echo "- APK: \`${apk}\`"
+              echo "- APK size: ${size} bytes"
+              echo "- APK SHA256: \`${sha256}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+          echo "Files inside ${APK_ARCHIVE_PATH}:"
+          printf '%s\n' "${archive_entries[@]}"
+
+      - name: Upload Android APK artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: intervalssync-android-apk
+          # Keep both the official Flet archive and the raw APK files. GitHub's
+          # artifact is itself a ZIP; the raw .apk inside it is the build output.
+          path: |
+            ${{ steps.build.outputs.output-path }}/**/*.apk
+            ${{ steps.build.outputs.output-path }}/**/*.apk.sha1
+            ${{ steps.build.outputs.archive-path }}
+          archive: true
+          if-no-files-found: error
+          retention-days: 14
