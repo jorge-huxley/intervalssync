@@ -143,7 +143,8 @@ def _color_scheme(*, dark: bool) -> ft.ColorScheme:
 def _navigation_bar_theme() -> ft.NavigationBarTheme:
     return ft.NavigationBarTheme(
         bgcolor=ft.Colors.SURFACE,
-        indicator_color=BRAND_ORANGE,
+        # Soft brand-tinted pill keeps the orange icon/label legible.
+        indicator_color=ft.Colors.PRIMARY_CONTAINER,
         indicator_shape=ft.StadiumBorder(),
         elevation=0,
         height=72,

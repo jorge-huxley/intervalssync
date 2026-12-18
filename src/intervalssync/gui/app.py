@@ -1,10 +1,11 @@
-"""Flet application entry point and view routing."""
+"""Flet application entry point, header and fixed bottom Dock."""
 
 from __future__ import annotations
 
 import os
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 import flet as ft
 from flet_secure_storage import SecureStorage
@@ -22,6 +23,9 @@ _MOBILE = {ft.PagePlatform.ANDROID, ft.PagePlatform.ANDROID_TV, ft.PagePlatform.
 APP_TITLE = "iGPSPORT同步助手"
 APP_SUBTITLE = "iGPSPORT ↔ Intervals.icu"
 
+_TAB_SYNC = 0
+_TAB_SETTINGS = 1
+
 
 def _assets_dir() -> str:
     dev_assets = Path(__file__).resolve().parents[3] / "assets"
@@ -30,8 +34,68 @@ def _assets_dir() -> str:
     return "assets"
 
 
-_TAB_SYNC = 0
-_TAB_SETTINGS = 1
+def build_header() -> ft.Container:
+    """Centered page heading matching the approved reference hierarchy."""
+    return ft.Container(
+        padding=ft.Padding(
+            theme.SPACE_MD,
+            theme.SPACE_MD,
+            theme.SPACE_MD,
+            theme.SPACE_SM,
+        ),
+        content=ft.Column(
+            spacing=4,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                theme.display_text(
+                    APP_TITLE,
+                    size=26,
+                    weight=ft.FontWeight.W_700,
+                    color=ft.Colors.ON_SURFACE,
+                ),
+                ft.Text(
+                    APP_SUBTITLE,
+                    size=13,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                    text_align=ft.TextAlign.CENTER,
+                ),
+            ],
+        ),
+    )
+
+
+def build_navigation_bar(
+    on_change: Callable[[ft.ControlEvent], object],
+) -> ft.NavigationBar:
+    """Fixed bottom Dock with only 同步 and 设置 destinations."""
+    return ft.NavigationBar(
+        selected_index=_TAB_SYNC,
+        on_change=on_change,
+        destinations=[
+            ft.NavigationBarDestination(
+                icon=ft.Icon(
+                    ft.Icons.SYNC_ROUNDED,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                ),
+                selected_icon=ft.Icon(
+                    ft.Icons.SYNC_ROUNDED,
+                    color=theme.BRAND_ORANGE,
+                ),
+                label="同步",
+            ),
+            ft.NavigationBarDestination(
+                icon=ft.Icon(
+                    ft.Icons.SETTINGS_OUTLINED,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                ),
+                selected_icon=ft.Icon(
+                    ft.Icons.SETTINGS_ROUNDED,
+                    color=theme.BRAND_ORANGE,
+                ),
+                label="设置",
+            ),
+        ],
+    )
 
 
 async def _has_credentials(
@@ -105,54 +169,38 @@ async def _app(page: ft.Page) -> None:
     apply_download_location()
 
     body = ft.Container(expand=True)
-    header_slot = ft.Container()
     current_tab = _TAB_SYNC
     is_mobile = page.platform in _MOBILE
-
-    def _refresh_bg() -> None:
-        page.bgcolor = theme.palette(page)["bg"]
+    sync_handle = None
+    sync_scroll: ft.Control | None = None
+    nav_bar: ft.NavigationBar
 
     def _scrollable(view: ft.Control) -> ft.Control:
         return ft.Column([view], scroll=ft.ScrollMode.AUTO, expand=True)
 
-    def _header() -> ft.Container:
-        colors = theme.palette(page)
-        return ft.Container(
-            content=ft.Column(
-                spacing=2,
-                controls=[
-                    theme.display_text(APP_TITLE, size=20, color=colors["text"]),
-                    ft.Text(APP_SUBTITLE, size=11, color=colors["text_muted"]),
-                ],
-            ),
-            padding=ft.Padding(
-                theme.SPACE_LG,
-                theme.SPACE_MD,
-                theme.SPACE_LG,
-                theme.SPACE_SM,
-            ),
-            bgcolor=colors["bg"],
-        )
-
     async def show_sync(_: ft.ControlEvent | None = None) -> None:
-        nonlocal current_tab
+        nonlocal current_tab, sync_handle, sync_scroll
         current_tab = _TAB_SYNC
         igpsport_connected, intervals_connected = await _connection_flags(
             config, store
         )
-        sync_screen = build_sync_view(
-            page,
-            config,
-            store,
-            igpsport_connected=igpsport_connected,
-            intervals_connected=intervals_connected,
-        )
-        body.content = _scrollable(
-            sync_screen.control
-        )
-        header_slot.content = _header()
-        _update_nav()
-        _refresh_bg()
+        if sync_handle is None:
+            sync_handle = build_sync_view(
+                page,
+                config,
+                store,
+                igpsport_connected=igpsport_connected,
+                intervals_connected=intervals_connected,
+            )
+            sync_scroll = _scrollable(sync_handle.control)
+        else:
+            # Keep the live sync control (and therefore its log/result state)
+            # when switching between Dock destinations.
+            sync_handle.refresh_connections(
+                igpsport_connected, intervals_connected
+            )
+        body.content = sync_scroll
+        nav_bar.selected_index = _TAB_SYNC
         page.update()
 
     async def show_settings(_: ft.ControlEvent | None = None) -> None:
@@ -166,50 +214,37 @@ async def _app(page: ft.Page) -> None:
                 on_saved=show_sync,
             )
         )
-        header_slot.content = _header()
-        _update_nav()
-        _refresh_bg()
+        nav_bar.selected_index = _TAB_SETTINGS
         page.update()
 
-    sync_tab = ft.TextButton("同步", on_click=show_sync)
-    settings_tab = ft.TextButton("设置", on_click=show_settings)
-    tabs = ft.Container(
-        content=ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER,
-            controls=[sync_tab, settings_tab],
-        ),
-        padding=ft.Padding(0, 0, 0, theme.SPACE_XS),
+    async def on_nav_change(event: ft.ControlEvent) -> None:
+        if event.control.selected_index == _TAB_SYNC:
+            await show_sync()
+        else:
+            await show_settings()
+
+    nav_bar = build_navigation_bar(on_nav_change)
+    page.navigation_bar = nav_bar
+
+    horizontal_padding = (
+        theme.SPACE_MD if is_mobile else theme.SPACE_LG
     )
-
-    def _update_nav() -> None:
-        colors = theme.palette(page)
-        for idx, btn in enumerate((sync_tab, settings_tab)):
-            active = idx == current_tab
-            btn.style = ft.ButtonStyle(
-                color=colors["accent"] if active else colors["text_muted"],
-                bgcolor=colors["accent_soft"] if active else ft.Colors.TRANSPARENT,
-                shape=ft.RoundedRectangleBorder(radius=theme.RADIUS_SM),
-                padding=ft.Padding(
-                    theme.SPACE_MD, theme.SPACE_XS, theme.SPACE_MD, theme.SPACE_XS
-                ),
-            )
-
     page.add(
         ft.SafeArea(
             expand=True,
+            bottom=False,
             content=ft.Column(
                 expand=True,
                 spacing=0,
                 controls=[
-                    header_slot,
-                    tabs,
+                    build_header(),
                     ft.Container(
                         content=body,
                         expand=True,
                         padding=ft.Padding(
-                            theme.SPACE_LG,
+                            horizontal_padding,
                             0,
-                            theme.SPACE_LG,
+                            horizontal_padding,
                             theme.SPACE_MD if is_mobile else theme.SPACE_LG,
                         ),
                     ),

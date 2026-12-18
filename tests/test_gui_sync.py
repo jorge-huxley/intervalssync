@@ -45,7 +45,7 @@ def _click_sync(config):
         c
         for c in _walk(view)
         if isinstance(c, (ft.FilledButton, ft.OutlinedButton))
-        and _button_label(c) == "iGPSPORT → Intervals.icu"
+        and _button_label(c) == "仅同步骑行活动"
     )
     asyncio.run(button.on_click(None))
     return "\n".join(str(c.value) for c in _walk(view) if isinstance(c, ft.Text))
