@@ -20,7 +20,7 @@ from flet_secure_storage import SecureStorage
 # Logical secret keys.
 IGP_PASSWORD = "igp_password"
 INTERVALS_API_KEY = "intervals_api_key"
-MACOS_KEYCHAIN_SERVICE = "com.lihui2110.intervalssync"
+MACOS_KEYCHAIN_SERVICE = "app.intervalssync.igpsport"
 
 
 class SecretStore(ABC):

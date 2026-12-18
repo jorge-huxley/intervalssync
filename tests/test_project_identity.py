@@ -21,14 +21,14 @@ def test_branding_package_and_artifact_identity():
     project = data["project"]
     flet = data["tool"]["flet"]
 
-    assert project["version"] == "1.0.0"
+    assert project["version"] == "1.1.0"
     assert project["description"] == "iGPSPORT 与 intervals.icu 双向同步助手"
     assert flet["product"] == "iGPSPORT同步助手"
     assert flet["artifact"] == "iGPSPORT同步助手"
-    assert flet["bundle_id"] == "com.lihui2110.intervalssync"
+    assert flet["bundle_id"] == "app.intervalssync.igpsport"
     assert app.APP_TITLE == "iGPSPORT同步助手"
     assert app.APP_SUBTITLE == "iGPSPORT ↔ Intervals.icu"
-    assert __version__ == "1.0.0"
+    assert __version__ == "1.1.0"
 
 
 def test_android_permissions_are_minimal():
@@ -141,7 +141,7 @@ def test_android_workflow_targets_minimal_branch_and_new_identity():
     ).read_text(encoding="utf-8")
     assert "feature/new-ui-rebrand" in workflow
     assert "flet-dev/flet-build-action@v1" in workflow
-    assert "com.lihui2110.intervalssync" in workflow
+    assert "app.intervalssync.igpsport" in workflow
     assert "iGPSPORT同步助手" in workflow
     assert "versionName" in workflow
     assert "intervalssync-android-apk" in workflow

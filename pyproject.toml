@@ -2,7 +2,7 @@
 name = "intervalssync"
 # The release workflow still stamps the git tag into package builds. This is
 # the runtime baseline for branch and manual APK builds.
-version = "1.0.0"
+version = "1.1.0"
 description = "iGPSPORT 与 intervals.icu 双向同步助手"
 readme = "README.md"
 license = "MIT"
@@ -51,7 +51,7 @@ artifact = "iGPSPORT同步助手"
 company = "lihui2110"
 # Reverse-DNS app identifier (Android package / iOS bundle id). No hyphens
 # allowed in the segments. Change if you fork.
-bundle_id = "com.lihui2110.intervalssync"
+bundle_id = "app.intervalssync.igpsport"
 
 # Android builds use the same ARM64 Legacy clean package that was validated
 # at 39,143,710 bytes on the size-experiment branch.

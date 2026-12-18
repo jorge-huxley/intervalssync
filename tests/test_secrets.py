@@ -147,4 +147,4 @@ def test_removed_integration_keys_are_not_declared():
 
 
 def test_keychain_service_uses_new_bundle_id():
-    assert secrets_module.MACOS_KEYCHAIN_SERVICE == "com.lihui2110.intervalssync"
+    assert secrets_module.MACOS_KEYCHAIN_SERVICE == "app.intervalssync.igpsport"

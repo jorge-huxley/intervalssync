@@ -145,7 +145,7 @@ jobs:
             badging_output="$("${aapt_bin}" dump badging "${apk}")"
             permissions_output="$("${aapt_bin}" dump permissions "${apk}")"
 
-            if ! grep -qF "package: name='com.lihui2110.intervalssync'" \
+            if ! grep -qF "package: name='app.intervalssync.igpsport'" \
               <<<"${badging_output}"; then
               echo "::error::Unexpected Android package name in ${apk}"
               printf '%s\n' "${badging_output}" | head -10
@@ -175,7 +175,7 @@ jobs:
             echo "APK: ${apk}"
             echo "APK size: ${size} bytes"
             echo "APK SHA256: ${sha256}"
-            echo "Package: com.lihui2110.intervalssync"
+            echo "Package: app.intervalssync.igpsport"
             echo "Application label: iGPSPORT同步助手"
             echo "Version: ${expected_version}"
             echo "Permissions:"
@@ -184,7 +184,7 @@ jobs:
               echo "- APK: \`${apk}\`"
               echo "- APK size: ${size} bytes"
               echo "- APK SHA256: \`${sha256}\`"
-              echo "- Package: \`com.lihui2110.intervalssync\`"
+              echo "- Package: \`app.intervalssync.igpsport\`"
               echo "- Application label: \`iGPSPORT同步助手\`"
               echo "- Version: \`${expected_version}\`"
             } >> "$GITHUB_STEP_SUMMARY"
