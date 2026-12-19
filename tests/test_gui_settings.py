@@ -151,6 +151,14 @@ def test_settings_uses_brand_primary_and_theme_surface_styles(tmp_path):
     assert isinstance(test, ft.OutlinedButton)
     assert test.style.side.color == ft.Colors.OUTLINE_VARIANT
 
+    region = next(
+        control
+        for control in _walk(view)
+        if isinstance(control, ft.Dropdown)
+        and control.label == "iGPSPORT 区服"
+    )
+    assert region.expand is True
+
     cards = [
         control
         for control in _walk(view)

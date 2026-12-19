@@ -67,6 +67,7 @@ async def build_settings_view(
     igp_region = ft.Dropdown(
         label="iGPSPORT 区服",
         value=igp_region_value,
+        expand=True,
         border_radius=theme.RADIUS_SM,
         options=[
             ft.dropdown.Option("international", "国际区"),
@@ -281,11 +282,12 @@ async def build_settings_view(
         padding=ft.Padding(theme.SPACE_LG, 18, theme.SPACE_LG, 18),
         content=ft.Column(
             spacing=theme.SPACE_SM,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             controls=[
                 _section_label(ft.Icons.PERSON_OUTLINE, "账号"),
                 igp_user,
                 igp_password,
-                igp_region,
+                ft.Row(spacing=0, controls=[igp_region]),
                 ft.Divider(
                     height=1,
                     thickness=1,
@@ -320,6 +322,7 @@ async def build_settings_view(
 
     return ft.Column(
         spacing=theme.SPACE_MD,
+        horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         controls=[
             theme.display_text("设置", size=26, color=ft.Colors.ON_SURFACE),
             theme.muted_text("管理账号、API Key 与同步范围", page, size=12),
