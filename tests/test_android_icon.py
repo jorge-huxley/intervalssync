@@ -20,7 +20,7 @@ def _png_size(path: Path) -> tuple[int, int]:
 def test_brand_icon_is_orange_with_white_circular_arrows():
     svg = (ROOT / "assets/icon.svg").read_text(encoding="utf-8")
 
-    assert "#F58220" in svg
+    assert "#FF4F23" in svg
     assert "#FFFFFF" in svg
     # The mark is authored as two circular arcs plus two arrowheads, not an
     # embedded raster or the previous iGPSPORT location/heartbeat drawing.
@@ -64,7 +64,7 @@ def test_android_adaptive_icon_has_monochrome_layer():
         assert "@drawable/ic_launcher_monochrome" in adaptive
 
     colors = (RES / "values/colors.xml").read_text(encoding="utf-8")
-    assert '#F58220' in colors
+    assert '#FF4F23' in colors
     for name in (
         "ic_launcher_foreground.xml",
         "ic_launcher_monochrome.xml",
@@ -78,7 +78,7 @@ def test_android_adaptive_icon_has_monochrome_layer():
 def test_flet_does_not_overwrite_checked_in_android_launcher_icons():
     pubspec = (TEMPLATE / "pubspec.yaml").read_text(encoding="utf-8")
     assert "android: false" in pubspec
-    assert "adaptive_icon_background: '#F58220'" in pubspec
+    assert "adaptive_icon_background: '#FF4F23'" in pubspec
 
     manifest = (
         TEMPLATE / "android/app/src/main/AndroidManifest.xml"

@@ -144,7 +144,7 @@ def test_settings_uses_brand_primary_and_theme_surface_styles(tmp_path):
 
     save = _find_button(view, "保存设置")
     assert isinstance(save, ft.FilledButton)
-    assert save.style.bgcolor[ft.ControlState.DEFAULT] == "#F58220"
+    assert save.style.bgcolor[ft.ControlState.DEFAULT] == "#FF4F23"
     assert save.style.color[ft.ControlState.DEFAULT] == "#FFFFFF"
 
     test = _find_button(view, "测试连接")

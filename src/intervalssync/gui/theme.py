@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import flet as ft
 
-# Brand accent from the new UI specification. This exact color is used for the
-# primary CTA, the selected Dock destination and progress accents in both themes.
-BRAND_ORANGE = "#F58220"
-BRAND_ORANGE_HOVER = "#E47414"
-BRAND_ORANGE_PRESSED = "#CF670E"
+# Official iGPSPORT Ride Android app icon background color (255, 79, 35).
+# Use this exact orange for the new brand icon, primary CTA, selected Dock item
+# and progress accents in both themes.
+BRAND_ORANGE = "#FF4F23"
+BRAND_ORANGE_HOVER = "#F0461B"
+BRAND_ORANGE_PRESSED = "#DD3E15"
 ON_BRAND = "#FFFFFF"
 # Secondary platform identity color (Intervals.icu). Kept separate from the
 # iGPSPORT brand orange used for the CTA and selected navigation.
@@ -81,8 +82,8 @@ def _color_scheme(*, dark: bool) -> ft.ColorScheme:
         return ft.ColorScheme(
             primary=BRAND_ORANGE,
             on_primary=ON_BRAND,
-            primary_container="#4A2508",
-            on_primary_container="#FFDCC2",
+            primary_container="#6B1D0A",
+            on_primary_container="#FFDAD1",
             secondary="#B8C2CF",
             on_secondary="#232B34",
             secondary_container="#333F4C",
@@ -111,8 +112,8 @@ def _color_scheme(*, dark: bool) -> ft.ColorScheme:
     return ft.ColorScheme(
         primary=BRAND_ORANGE,
         on_primary=ON_BRAND,
-        primary_container="#FFE4D1",
-        on_primary_container="#4C2004",
+        primary_container="#FFE0D5",
+        on_primary_container="#461000",
         secondary="#58636F",
         on_secondary="#FFFFFF",
         secondary_container="#E1E7EF",

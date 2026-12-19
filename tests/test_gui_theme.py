@@ -24,9 +24,9 @@ def test_brand_orange_and_light_dark_schemes():
 
     theme.apply_page_theme(page)
 
-    assert theme.BRAND_ORANGE == "#F58220"
-    assert page.theme.color_scheme.primary == "#F58220"
-    assert page.dark_theme.color_scheme.primary == "#F58220"
+    assert theme.BRAND_ORANGE == "#FF4F23"
+    assert page.theme.color_scheme.primary == "#FF4F23"
+    assert page.dark_theme.color_scheme.primary == "#FF4F23"
     assert page.theme.color_scheme.on_primary == "#FFFFFF"
     assert page.dark_theme.color_scheme.on_primary == "#FFFFFF"
     assert page.theme.color_scheme.surface != page.dark_theme.color_scheme.surface

@@ -91,9 +91,9 @@ def test_fixed_bottom_dock_has_only_sync_and_settings():
     settings_icon, settings_label, settings_indicator = (
         items[1].content.controls
     )
-    assert sync_icon.color == "#F58220"
-    assert sync_label.color == "#F58220"
-    assert sync_indicator.bgcolor == "#F58220"
+    assert sync_icon.color == "#FF4F23"
+    assert sync_label.color == "#FF4F23"
+    assert sync_indicator.bgcolor == "#FF4F23"
     assert settings_icon.icon == ft.Icons.SETTINGS_OUTLINED
     assert settings_icon.color == ft.Colors.ON_SURFACE_VARIANT
     assert settings_label.color == ft.Colors.ON_SURFACE_VARIANT
@@ -102,9 +102,9 @@ def test_fixed_bottom_dock_has_only_sync_and_settings():
     dock.select(1)
     assert sync_indicator.bgcolor == ft.Colors.TRANSPARENT
     assert settings_icon.icon == ft.Icons.SETTINGS_ROUNDED
-    assert settings_icon.color == "#F58220"
-    assert settings_label.color == "#F58220"
-    assert settings_indicator.bgcolor == "#F58220"
+    assert settings_icon.color == "#FF4F23"
+    assert settings_label.color == "#FF4F23"
+    assert settings_indicator.bgcolor == "#FF4F23"
 
 
 class FakePage:
@@ -189,15 +189,15 @@ def test_dock_switch_keeps_live_sync_view_and_refreshes_connections(
         settings_item.content.controls
     )
     asyncio.run(settings_item.on_click(None))
-    assert settings_icon.color == "#F58220"
-    assert settings_indicator.bgcolor == "#F58220"
+    assert settings_icon.color == "#FF4F23"
+    assert settings_indicator.bgcolor == "#FF4F23"
     assert len(settings_builds) == 1
     assert "settings-view" in _all_strings(root)
 
     sync_item = _find_by_key(root, "dock-同步")
     _, _, sync_indicator = sync_item.content.controls
     asyncio.run(sync_item.on_click(None))
-    assert sync_indicator.bgcolor == "#F58220"
+    assert sync_indicator.bgcolor == "#FF4F23"
     assert settings_indicator.bgcolor == ft.Colors.TRANSPARENT
     assert len(sync_builds) == 1
     assert sync_builds[0].refresh_calls == [(True, True)]

@@ -49,7 +49,7 @@ src/intervalssync/
 
 - `gui/sync_view.py` only exposes three operations: one-click two-way sync, activity-only sync, and workout-only push. The log is expanded by default, newest-first, internally scrollable and capped at 200 entries; progress is shown only while a job runs. It returns a handle so the app keeps the live screen mounted across Dock switches.
 - `gui/app.py` uses a custom fixed bottom Dock inside the root `SafeArea` with only 同步/设置, orange selected icon/label/underline, a centered brand header, and preserves the sync screen (including logs/results) when switching to settings. Do not use Flet 0.86.1 `page.navigation_bar` here: it hides the page body on the web client.
-- `gui/theme.py` uses Material semantic colors for automatic light/dark switching; brand orange `#F58220` is used for the primary action and selected navigation.
+- `gui/theme.py` uses Material semantic colors for automatic light/dark switching; brand orange `#FF4F23` is used for the primary action and selected navigation.
 - Android launcher icons are checked in under the Legacy template: `flutter_launcher_icons.android` is false and the adaptive icon has a `<monochrome>` layer. Do not let Flet regenerate Android launcher icons over them.
 - `gui/sync_tasks.py` is UI-free and runs activity sync first, then workout upload. Stage one exceptions stop stage two; item-level activity failures are returned in the sync result and do not abort the workflow.
 - `igpsport/core.py` — `sync(SyncConfig, progress)`: login → list → FIT URL → download → upload. `external_id`: `igpsport_{ride_id}`.

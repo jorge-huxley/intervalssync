@@ -209,7 +209,7 @@ def test_sync_view_has_new_layout_top_expanded_log_and_brand_buttons(
 
     primary = _find_button(view, "一键双向同步")
     assert isinstance(primary, ft.FilledButton)
-    assert primary.style.bgcolor[ft.ControlState.DEFAULT] == "#F58220"
+    assert primary.style.bgcolor[ft.ControlState.DEFAULT] == "#FF4F23"
     assert primary.style.color[ft.ControlState.DEFAULT] == "#FFFFFF"
     assert _find_button(view, "仅同步骑行活动").disabled is False
     assert _find_button(view, "仅推送训练课程").disabled is False
