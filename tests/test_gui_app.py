@@ -7,7 +7,7 @@ import flet as ft
 from intervalssync.gui import app
 from intervalssync.gui import config as config_module
 from intervalssync.gui import secrets as secrets_module
-from test_gui_one_click import _all_strings
+from test_gui_one_click import _all_strings, _find_by_key
 
 
 class FakeStore:
@@ -65,6 +65,7 @@ def test_header_is_centered_with_brand_title():
     header = app.build_header()
     column = header.content
 
+    assert header.alignment == ft.Alignment.CENTER
     assert isinstance(column, ft.Column)
     assert column.horizontal_alignment == ft.CrossAxisAlignment.CENTER
     texts = [
@@ -76,21 +77,34 @@ def test_header_is_centered_with_brand_title():
 
 
 def test_fixed_bottom_dock_has_only_sync_and_settings():
-    nav = app.build_navigation_bar(lambda _: None)
+    dock = app.build_bottom_dock(lambda _: None, lambda _: None)
 
-    assert isinstance(nav, ft.NavigationBar)
-    assert nav.selected_index == 0
-    assert [destination.label for destination in nav.destinations] == [
-        "同步",
-        "设置",
-    ]
-    assert nav.destinations[0].selected_icon.color == "#F58220"
-    assert nav.destinations[1].selected_icon.color == "#F58220"
-    assert (
-        nav.destinations[0].icon.color
-        == ft.Colors.ON_SURFACE_VARIANT
+    assert isinstance(dock, app.BottomDock)
+    bar = dock.control
+    assert bar.key == "bottom-dock"
+    assert bar.bgcolor == ft.Colors.SURFACE
+    assert bar.border.top.color == ft.Colors.OUTLINE_VARIANT
+    items = bar.content.controls
+    assert [item.key for item in items] == ["dock-同步", "dock-设置"]
+
+    sync_icon, sync_label, sync_indicator = items[0].content.controls
+    settings_icon, settings_label, settings_indicator = (
+        items[1].content.controls
     )
-    assert nav.destinations[1].icon.icon == ft.Icons.SETTINGS_OUTLINED
+    assert sync_icon.color == "#F58220"
+    assert sync_label.color == "#F58220"
+    assert sync_indicator.bgcolor == "#F58220"
+    assert settings_icon.icon == ft.Icons.SETTINGS_OUTLINED
+    assert settings_icon.color == ft.Colors.ON_SURFACE_VARIANT
+    assert settings_label.color == ft.Colors.ON_SURFACE_VARIANT
+    assert settings_indicator.bgcolor == ft.Colors.TRANSPARENT
+
+    dock.select(1)
+    assert sync_indicator.bgcolor == ft.Colors.TRANSPARENT
+    assert settings_icon.icon == ft.Icons.SETTINGS_ROUNDED
+    assert settings_icon.color == "#F58220"
+    assert settings_label.color == "#F58220"
+    assert settings_indicator.bgcolor == "#F58220"
 
 
 class FakePage:
@@ -104,7 +118,6 @@ class FakePage:
         self.fonts = None
         self.bgcolor = None
         self.padding = None
-        self.navigation_bar = None
         self.on_platform_brightness_change = None
         self.services: list[object] = []
         self.controls: list[ft.Control] = []
@@ -161,24 +174,31 @@ def test_dock_switch_keeps_live_sync_view_and_refreshes_connections(
 
     asyncio.run(app._app(page))
 
-    nav = page.navigation_bar
-    assert isinstance(nav, app.ft.NavigationBar)
-    assert nav.selected_index == 0
+    assert not hasattr(page, "navigation_bar")
+    root = page.controls[0]
+    assert isinstance(root, ft.SafeArea)
+    assert isinstance(root.content, ft.Column)
+    assert root.expand is True
+    dock = _find_by_key(root, "bottom-dock")
+    assert dock.bgcolor == ft.Colors.SURFACE
     assert len(sync_builds) == 1
-    assert "live-sync-view" in _all_strings(page.controls[0])
+    assert "live-sync-view" in _all_strings(root)
 
-    class Event:
-        control = nav
-
-    nav.selected_index = 1
-    asyncio.run(nav.on_change(Event()))
-    assert nav.selected_index == 1
+    settings_item = _find_by_key(root, "dock-设置")
+    settings_icon, settings_label, settings_indicator = (
+        settings_item.content.controls
+    )
+    asyncio.run(settings_item.on_click(None))
+    assert settings_icon.color == "#F58220"
+    assert settings_indicator.bgcolor == "#F58220"
     assert len(settings_builds) == 1
-    assert "settings-view" in _all_strings(page.controls[0])
+    assert "settings-view" in _all_strings(root)
 
-    nav.selected_index = 0
-    asyncio.run(nav.on_change(Event()))
-    assert nav.selected_index == 0
+    sync_item = _find_by_key(root, "dock-同步")
+    _, _, sync_indicator = sync_item.content.controls
+    asyncio.run(sync_item.on_click(None))
+    assert sync_indicator.bgcolor == "#F58220"
+    assert settings_indicator.bgcolor == ft.Colors.TRANSPARENT
     assert len(sync_builds) == 1
     assert sync_builds[0].refresh_calls == [(True, True)]
-    assert "live-sync-view" in _all_strings(page.controls[0])
+    assert "live-sync-view" in _all_strings(root)

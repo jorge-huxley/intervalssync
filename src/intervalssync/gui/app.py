@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
@@ -37,6 +38,7 @@ def _assets_dir() -> str:
 def build_header() -> ft.Container:
     """Centered page heading matching the approved reference hierarchy."""
     return ft.Container(
+        alignment=ft.Alignment.CENTER,
         padding=ft.Padding(
             theme.SPACE_MD,
             theme.SPACE_MD,
@@ -49,7 +51,7 @@ def build_header() -> ft.Container:
             controls=[
                 theme.display_text(
                     APP_TITLE,
-                    size=26,
+                    size=28,
                     weight=ft.FontWeight.W_700,
                     color=ft.Colors.ON_SURFACE,
                 ),
@@ -64,38 +66,123 @@ def build_header() -> ft.Container:
     )
 
 
-def build_navigation_bar(
-    on_change: Callable[[ft.ControlEvent], object],
-) -> ft.NavigationBar:
-    """Fixed bottom Dock with only 同步 and 设置 destinations."""
-    return ft.NavigationBar(
-        selected_index=_TAB_SYNC,
-        on_change=on_change,
-        destinations=[
-            ft.NavigationBarDestination(
-                icon=ft.Icon(
-                    ft.Icons.SYNC_ROUNDED,
-                    color=ft.Colors.ON_SURFACE_VARIANT,
-                ),
-                selected_icon=ft.Icon(
-                    ft.Icons.SYNC_ROUNDED,
-                    color=theme.BRAND_ORANGE,
-                ),
-                label="同步",
+@dataclass
+class BottomDock:
+    control: ft.Container
+    select: Callable[[int], None]
+
+
+def build_bottom_dock(
+    on_sync: Callable[[ft.ControlEvent], object],
+    on_settings: Callable[[ft.ControlEvent], object],
+) -> BottomDock:
+    """Custom fixed dock with orange underline instead of page.navigation_bar.
+
+    Flet 0.86.1's web client renders page.navigation_bar but not the page's
+    regular view content at the same time. Keeping the dock inside the root
+    SafeArea gives the same fixed-bottom behavior on Android and web.
+    """
+    items: list[ft.Container] = []
+    refs: list[
+        tuple[ft.Icon, ft.Text, ft.Container, str, str]
+    ] = []
+
+    def _item(
+        index: int,
+        label: str,
+        selected_icon: str,
+        unselected_icon: str,
+        on_click: Callable[[ft.ControlEvent], object],
+    ) -> ft.Container:
+        icon = ft.Icon(
+            unselected_icon,
+            size=26,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+        label_text = ft.Text(
+            label,
+            size=12,
+            weight=ft.FontWeight.W_500,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+        indicator = ft.Container(
+            width=32,
+            height=3,
+            border_radius=2,
+            bgcolor=ft.Colors.TRANSPARENT,
+        )
+        control = ft.Container(
+            key=f"dock-{label}",
+            expand=True,
+            ink=True,
+            on_click=on_click,
+            padding=ft.Padding(0, 9, 0, 7),
+            content=ft.Column(
+                spacing=4,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[icon, label_text, indicator],
             ),
-            ft.NavigationBarDestination(
-                icon=ft.Icon(
-                    ft.Icons.SETTINGS_OUTLINED,
-                    color=ft.Colors.ON_SURFACE_VARIANT,
-                ),
-                selected_icon=ft.Icon(
-                    ft.Icons.SETTINGS_ROUNDED,
-                    color=theme.BRAND_ORANGE,
-                ),
-                label="设置",
-            ),
-        ],
+        )
+        refs.append(
+            (icon, label_text, indicator, selected_icon, unselected_icon)
+        )
+        return control
+
+    items.append(
+        _item(
+            _TAB_SYNC,
+            "同步",
+            ft.Icons.SYNC_ROUNDED,
+            ft.Icons.SYNC_ROUNDED,
+            on_sync,
+        )
     )
+    items.append(
+        _item(
+            _TAB_SETTINGS,
+            "设置",
+            ft.Icons.SETTINGS_ROUNDED,
+            ft.Icons.SETTINGS_OUTLINED,
+            on_settings,
+        )
+    )
+
+    def select(index: int) -> None:
+        for item_index, (
+            icon,
+            label,
+            indicator,
+            selected_icon,
+            unselected_icon,
+        ) in enumerate(refs):
+            selected = item_index == index
+            color = (
+                theme.BRAND_ORANGE
+                if selected
+                else ft.Colors.ON_SURFACE_VARIANT
+            )
+            icon.icon = selected_icon if selected else unselected_icon
+            icon.color = color
+            label.color = color
+            label.weight = (
+                ft.FontWeight.W_600 if selected else ft.FontWeight.W_500
+            )
+            indicator.bgcolor = (
+                theme.BRAND_ORANGE
+                if selected
+                else ft.Colors.TRANSPARENT
+            )
+
+    select(_TAB_SYNC)
+    control = ft.Container(
+        key="bottom-dock",
+        bgcolor=ft.Colors.SURFACE,
+        border=ft.Border(
+            top=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT)
+        ),
+        content=ft.Row(spacing=0, controls=items),
+    )
+    return BottomDock(control=control, select=select)
 
 
 async def _has_credentials(
@@ -173,7 +260,6 @@ async def _app(page: ft.Page) -> None:
     is_mobile = page.platform in _MOBILE
     sync_handle = None
     sync_scroll: ft.Control | None = None
-    nav_bar: ft.NavigationBar
 
     def _scrollable(view: ft.Control) -> ft.Control:
         return ft.Column([view], scroll=ft.ScrollMode.AUTO, expand=True)
@@ -200,7 +286,7 @@ async def _app(page: ft.Page) -> None:
                 igpsport_connected, intervals_connected
             )
         body.content = sync_scroll
-        nav_bar.selected_index = _TAB_SYNC
+        bottom_dock.select(_TAB_SYNC)
         page.update()
 
     async def show_settings(_: ft.ControlEvent | None = None) -> None:
@@ -214,17 +300,10 @@ async def _app(page: ft.Page) -> None:
                 on_saved=show_sync,
             )
         )
-        nav_bar.selected_index = _TAB_SETTINGS
+        bottom_dock.select(_TAB_SETTINGS)
         page.update()
 
-    async def on_nav_change(event: ft.ControlEvent) -> None:
-        if event.control.selected_index == _TAB_SYNC:
-            await show_sync()
-        else:
-            await show_settings()
-
-    nav_bar = build_navigation_bar(on_nav_change)
-    page.navigation_bar = nav_bar
+    bottom_dock = build_bottom_dock(show_sync, show_settings)
 
     horizontal_padding = (
         theme.SPACE_MD if is_mobile else theme.SPACE_LG
@@ -232,10 +311,10 @@ async def _app(page: ft.Page) -> None:
     page.add(
         ft.SafeArea(
             expand=True,
-            bottom=False,
             content=ft.Column(
                 expand=True,
                 spacing=0,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
                     build_header(),
                     ft.Container(
@@ -245,9 +324,12 @@ async def _app(page: ft.Page) -> None:
                             horizontal_padding,
                             0,
                             horizontal_padding,
-                            theme.SPACE_MD if is_mobile else theme.SPACE_LG,
+                            theme.SPACE_MD
+                            if is_mobile
+                            else theme.SPACE_LG,
                         ),
                     ),
+                    bottom_dock.control,
                 ],
             ),
         )

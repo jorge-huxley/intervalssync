@@ -42,17 +42,6 @@ def test_brand_orange_and_light_dark_schemes():
     )
 
 
-def test_navigation_bar_uses_orange_indicator_and_selected_label():
-    for style in (theme._theme(dark=False), theme._theme(dark=True)):
-        nav = style.navigation_bar_theme
-        assert nav.indicator_color == ft.Colors.PRIMARY_CONTAINER
-        assert nav.label_text_style[ft.ControlState.SELECTED].color == "#F58220"
-        assert (
-            nav.label_text_style[ft.ControlState.DEFAULT].color
-            == ft.Colors.ON_SURFACE_VARIANT
-        )
-
-
 def test_palette_uses_semantic_tokens_instead_of_resolved_hex():
     colors = theme.palette(FakePage())
 

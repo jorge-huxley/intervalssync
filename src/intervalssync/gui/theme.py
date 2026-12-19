@@ -140,30 +140,6 @@ def _color_scheme(*, dark: bool) -> ft.ColorScheme:
     )
 
 
-def _navigation_bar_theme() -> ft.NavigationBarTheme:
-    return ft.NavigationBarTheme(
-        bgcolor=ft.Colors.SURFACE,
-        # Soft brand-tinted pill keeps the orange icon/label legible.
-        indicator_color=ft.Colors.PRIMARY_CONTAINER,
-        indicator_shape=ft.StadiumBorder(),
-        elevation=0,
-        height=72,
-        label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
-        label_text_style={
-            ft.ControlState.SELECTED: ft.TextStyle(
-                color=BRAND_ORANGE,
-                weight=ft.FontWeight.W_600,
-                size=12,
-            ),
-            ft.ControlState.DEFAULT: ft.TextStyle(
-                color=ft.Colors.ON_SURFACE_VARIANT,
-                weight=ft.FontWeight.W_500,
-                size=12,
-            ),
-        },
-    )
-
-
 def _theme(*, dark: bool) -> ft.Theme:
     return ft.Theme(
         color_scheme=_color_scheme(dark=dark),
@@ -172,7 +148,6 @@ def _theme(*, dark: bool) -> ft.Theme:
         scaffold_bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST,
         canvas_color=ft.Colors.SURFACE_CONTAINER_LOWEST,
         card_bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-        navigation_bar_theme=_navigation_bar_theme(),
         system_overlay_style=ft.SystemOverlayStyle(
             status_bar_color=ft.Colors.SURFACE_CONTAINER_LOWEST,
             system_navigation_bar_color=ft.Colors.SURFACE,
