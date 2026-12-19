@@ -9,9 +9,9 @@ This file provides guidance for working in this repository.
 The Android app uses:
 
 - display name: `iGPSPORT同步助手`
-- package/application ID: `com.lihui2110.intervalssync`
+- package/application ID: `app.intervalssync.igpsport`
 - APK artifact name: `iGPSPORT同步助手.apk`
-- version baseline: `1.0.0`
+- version baseline: `1.1.0`
 
 ## Commands
 
@@ -27,19 +27,19 @@ uv run pytest
 Android builds run through GitHub Actions, not locally on ARM64 hosts:
 
 ```bash
-gh workflow run build-android-apk.yml --ref feature/minimal-android-app
+gh workflow run build-android-apk.yml --ref feature/new-ui-rebrand
 ```
 
 ## Tests
 
-`pytest` under `tests/` — offline, no network. The suite covers iGPSPORT activity sync, workout push, one-click ordering, config compatibility, the minimal GUI, and branding metadata. Config tests redirect `CONFIG_PATH` to a tmp dir and verify that removed legacy keys are ignored but preserved on save.
+`pytest` under `tests/` — offline, no network. The suite covers iGPSPORT activity sync, workout push, one-click ordering, config compatibility, the new GUI (theme, log ordering/collapse, statistics, Dock, persistent sync view), icon resources, and branding metadata. Config tests redirect `CONFIG_PATH` to a tmp dir and verify that removed legacy keys are ignored but preserved on save.
 
 ## Architecture
 
 ```
 src/intervalssync/
   cli/main.py, env.py, config.py                 # headless CLI
-  gui/app.py, sync_view.py, settings_view.py     # minimal Flet UI
+  gui/app.py, sync_view.py, settings_view.py     # rebranded Flet UI, fixed Dock, tabs-free routing
   gui/sync_tasks.py                              # sequential one-click sync controller
   gui/config.py, secrets.py                      # non-secret settings / OS vault
   gui/connection_check.py, localization.py       # credential test / Chinese messages
@@ -47,12 +47,15 @@ src/intervalssync/
   intervals_icu.py                               # intervals.icu API
 ```
 
-- `gui/sync_view.py` only exposes three operations: one-click two-way sync, activity-only sync, and workout-only push. Logs are collapsed by default and progress is shown only while a job runs.
+- `gui/sync_view.py` only exposes three operations: one-click two-way sync, activity-only sync, and workout-only push. The log is expanded by default, newest-first, internally scrollable and capped at 200 entries; progress is shown only while a job runs. It returns a handle so the app keeps the live screen mounted across Dock switches.
+- `gui/app.py` uses a fixed bottom `NavigationBar` with only 同步/设置, a centered brand header, and preserves the sync screen (including logs/results) when switching to settings.
+- `gui/theme.py` uses Material semantic colors for automatic light/dark switching; brand orange `#F58220` is used for the primary action and selected navigation.
+- Android launcher icons are checked in under the Legacy template: `flutter_launcher_icons.android` is false and the adaptive icon has a `<monochrome>` layer. Do not let Flet regenerate Android launcher icons over them.
 - `gui/sync_tasks.py` is UI-free and runs activity sync first, then workout upload. Stage one exceptions stop stage two; item-level activity failures are returned in the sync result and do not abort the workflow.
 - `igpsport/core.py` — `sync(SyncConfig, progress)`: login → list → FIT URL → download → upload. `external_id`: `igpsport_{ride_id}`.
 - `igpsport/workout.py` — planned workouts intervals.icu → iGPSPORT. After upload, the user must sync the iGPSPORT phone app to the bike computer.
 - `gui/config.py` — JSON settings for the iGPSPORT account, sync window, and activity/workout link maps. Legacy Bryton/Dropbox/gamification keys from older configs are ignored but retained on disk.
-- `gui/secrets.py` — async OS vault via `flet-secure-storage`; the macOS Keychain service is `com.lihui2110.intervalssync`.
+- `gui/secrets.py` — async OS vault via `flet-secure-storage`; the macOS Keychain service is `app.intervalssync.igpsport`.
 - Android package identity and APK naming live in `[tool.flet]` in `pyproject.toml`.
 
 ## iGPSPORT API notes

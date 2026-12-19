@@ -38,7 +38,7 @@ uv run pytest
 
 ## 提交更改
 
-1. 从 `master` 创建分支，例如 `feature/minimal-android-app`。
+1. 从 `master` 创建分支，例如 `feature/new-ui-rebrand`。
 2. 修改代码并补充测试。
 3. 运行 `uv run pytest`。
 4. 使用 Conventional Commits 风格提交，例如 `fix(sync): ...`。
@@ -54,13 +54,14 @@ uv run pytest
 
 - 分支构建工作流：`.github/workflows/build-android-apk.yml`
 - 使用官方 `flet-build-action`，在 GitHub 托管的 `ubuntu-latest` 上构建。
-- 当前 Android 显示名称为 `iGPSPORT同步助手`，包名为 `com.lihui2110.intervalssync`。
+- 当前 Android 显示名称为 `iGPSPORT同步助手`，包名为 `app.intervalssync.igpsport`，版本为 `1.1.0`。
 - 修改包名、显示名称或版本号时，同时更新 `pyproject.toml`、`src/intervalssync/_version.py` 和工作流中的校验逻辑。
+- Android 图标由 `.github/flet-build-template-legacy-0861` 中检入的 Legacy/adaptive/monochrome 资源提供；`flutter_launcher_icons.android` 必须保持关闭，避免覆盖这些资源。
 - 不要为了缩小 APK 随意删除 Flet、Flutter 或同步核心所需的依赖。
 
 ## 发布
 
-发布由 `.github/workflows/release.yml` 在版本标签上执行，包含桌面应用、Android APK 和 Python 包构建。Android 分支构建使用独立的 `build-android-apk.yml`。
+发布由 `.github/workflows/release.yml` 在版本标签上执行，包含桌面应用、Android APK 和 Python 包构建。`feature/new-ui-rebrand` 分支构建使用独立的 `build-android-apk.yml`，构建成功后会发布一个以运行号区分的 GitHub 预发布版本，不覆盖已有正式版或实验版本。
 
 公开版本标签前，请确认：
 

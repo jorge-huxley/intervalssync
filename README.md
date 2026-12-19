@@ -20,8 +20,10 @@
 - **单项操作**：也可以只同步骑行活动，或只推送训练课程。
 - **不重复上传**：自动检测 intervals.icu 上已有的活动，并保留活动关联与训练课程映射。
 - **安全保存凭据**：账号密码和 API Key 保存在系统安全凭据库中，不写入配置文件或日志。
-- **实时进度与结果**：显示当前阶段、同步进度、成功/失败数量与最近同步时间。
-- **可折叠日志**：默认收起，需要排查错误时展开查看真实错误信息。
+- **实时进度与结果**：显示当前阶段、同步进度、成功/失败/跳过数量与最近同步时间。
+- **可收起日志**：默认展开，最新日志优先，支持内部滚动和手动收起，保留真实错误信息。
+- **新版界面**：底部固定 Dock（同步/设置）、品牌橙色主操作、浅色/深色自动跟随系统。
+- **全新品牌图标**：橙色底白色循环箭头，带 Android 自适应图标和 Android 13 单色层。
 - **Android 极简界面**：手机首屏即可完成主要操作，设置页只保留必要配置。
 - **中国区/国际区**：支持在设置中切换 iGPSPORT 区服。
 - **命令行工具**：提供无界面的活动同步、训练课程推送和凭据检查命令。
@@ -38,16 +40,16 @@
 4. 点击“测试连接”确认配置，再点击“保存设置”。
 5. 回到“同步”页，点击“一键双向同步”。
 
-APK 文件名为 `iGPSPORT同步助手.apk`，Android 包名为 `com.lihui2110.intervalssync`。
+APK 文件名为 `iGPSPORT同步助手.apk`，Android 包名为 `app.intervalssync.igpsport`。
 
-> **重要**：本版本使用新的 Android 包名，会作为独立应用安装，不会覆盖旧应用，也不会删除旧应用数据。新应用需要重新填写账号、密码和 API Key。如果你需要保留旧应用中的配置，请先确认旧应用和本机数据仍然可用，再安装新应用；本应用不会清除旧应用数据。
+> **重要**：`app.intervalssync.igpsport` 是新的 Android 包名，会作为独立应用安装，不会覆盖旧包 `com.lihui2110.intervalssync`，也不会删除旧应用数据。新应用需要重新填写账号、密码和 API Key。如果你需要保留旧应用中的配置，请先确认旧应用和本机数据仍然可用，再安装新应用；本应用不会清除旧应用数据。
 
 ## 版本
 
-当前版本：`1.0.0`
+当前版本：`1.1.0`
 
 - 应用显示名称：`iGPSPORT同步助手`
-- Android 包名：`com.lihui2110.intervalssync`
+- Android 包名：`app.intervalssync.igpsport`
 - APK 文件名：`iGPSPORT同步助手.apk`
 
 ## 命令行与自动化
@@ -83,12 +85,15 @@ uv run pytest
 GitHub Actions 工作流 [`.github/workflows/build-android-apk.yml`](.github/workflows/build-android-apk.yml) 使用官方 [Flet Build Action](https://github.com/flet-dev/flet-build-action) 在 `ubuntu-latest` 上构建 APK，并检查：
 
 - APK 真实文件名为 `iGPSPORT同步助手.apk`
-- Android 包名为 `com.lihui2110.intervalssync`
+- Android 包名为 `app.intervalssync.igpsport`
 - 应用显示名称为 `iGPSPORT同步助手`
-- 版本号为 `1.0.0`
+- 版本号为 `1.1.0`
+- 仅包含 `arm64-v8a` 原生库，并使用 Legacy Packaging（`.so` 压缩）
+- 不包含 `.venv`、`.git`、`.github`、`tests`、`docs` 等构建垃圾
+- 包含橙色循环箭头品牌图标、Android 自适应图标和 Android 13 单色层
 - 不包含不必要的存储权限
 
-工作流可通过 `workflow_dispatch` 手动触发，也会在推送到 `feature/minimal-android-app` 分支时自动运行。APK 及官方 Flet 归档会作为 `intervalssync-android-apk` Artifact 上传。
+工作流可通过 `workflow_dispatch` 手动触发，也会在推送到 `feature/new-ui-rebrand` 分支时自动运行。APK 及官方 Flet 归档会作为 `intervalssync-android-apk` Artifact 上传；该分支还会发布一个独立的 GitHub 预发布版本，包含版本化 APK 和 SHA256 校验文件，不覆盖已有正式版或 APK 体积实验版本。
 
 ## 许可证
 
