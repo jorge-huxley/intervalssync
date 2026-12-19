@@ -28,9 +28,9 @@ flutter:
   uses-material-design: true
 flutter_launcher_icons:
   image_path: images/icon.png
-  android: true
+  android: false  # Android launcher/adaptive resources are checked in under android/app/src/main/res
   image_path_android: images/icon.png
-  adaptive_icon_background: '#ffffff'
+  adaptive_icon_background: '#F58220'
   adaptive_icon_foreground: images/icon.png
   ios: true
   image_path_ios: images/icon.png
