@@ -43,6 +43,12 @@ jobs:
           uv pip install --python "${flet_python}" "flet-cli==${flet_version}"
           uv run flet --version --json
 
+      - name: Run offline test suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run pytest -q
+
       - name: Build Android APK with Flet
         id: build
         uses: flet-dev/flet-build-action@v1
@@ -144,6 +150,7 @@ jobs:
               'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
             badging_output="$("${aapt_bin}" dump badging "${apk}")"
             permissions_output="$("${aapt_bin}" dump permissions "${apk}")"
+            resources_output="$("${aapt_bin}" dump resources "${apk}")"
 
             if ! grep -qF "package: name='app.intervalssync.igpsport'" \
               <<<"${badging_output}"; then
@@ -162,6 +169,15 @@ jobs:
               printf '%s\n' "${badging_output}" | grep '^application-label' || true
               exit 1
             fi
+            for icon_resource in \
+              mipmap/ic_launcher \
+              drawable/ic_launcher_foreground \
+              drawable/ic_launcher_monochrome; do
+              if ! grep -qF "${icon_resource}" <<<"${resources_output}"; then
+                echo "::error::Required custom icon resource missing: ${icon_resource}"
+                exit 1
+              fi
+            done
             for forbidden_permission in \
               android.permission.MANAGE_EXTERNAL_STORAGE \
               android.permission.READ_EXTERNAL_STORAGE \
@@ -206,3 +222,84 @@ jobs:
           archive: true
           if-no-files-found: error
           retention-days: 14
+
+  publish-prerelease:
+    name: Publish branch prerelease
+    needs: build-apk
+    if: github.ref == 'refs/heads/feature/new-ui-rebrand'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out build commit
+        uses: actions/checkout@v6
+
+      - name: Download built APK
+        uses: actions/download-artifact@v8
+        with:
+          name: intervalssync-android-apk
+          path: release-assets
+
+      - name: Prepare prerelease APK and checksum
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apk_files < <(
+            find release-assets -type f -name '*.apk' -size +0c | sort
+          )
+          if [ "${#apk_files[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one APK in the downloaded artifact"
+            printf '%s\n' "${apk_files[@]}"
+            exit 1
+          fi
+
+          version=$(python3 -c \
+            'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          apk_name="iGPSPORT同步助手-${version}-new-ui-build-${GITHUB_RUN_NUMBER}.apk"
+          tag="new-ui-rebrand-${version}-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p publish
+          cp "${apk_files[0]}" "publish/${apk_name}"
+          sha256sum "publish/${apk_name}" > "publish/${apk_name}.sha256"
+
+          sha=$(sha256sum "publish/${apk_name}" | awk '{print $1}')
+          size=$(stat -c%s "publish/${apk_name}")
+          cat > release-notes.md <<EOF
+          ## iGPSPORT同步助手 ${version} — 新 UI 构建
+
+          - 分支：\`${GITHUB_REF_NAME}\`
+          - 提交：\`${GITHUB_SHA}\`
+          - Android 包名：\`app.intervalssync.igpsport\`
+          - 版本：\`${version}\`
+          - 架构：ARM64（arm64-v8a）
+          - 打包：Legacy Packaging，已排除 \`.venv/.git/.github/tests/docs\`
+          - APK：\`${apk_name}\`
+          - 大小：${size} 字节
+          - SHA256：\`${sha}\`
+
+          这是由 \`feature/new-ui-rebrand\` 分支构建产生的预发布版本，不会覆盖现有正式版或 APK 体积实验版本。
+          EOF
+
+          {
+            echo "tag=${tag}"
+            echo "apk_name=${apk_name}"
+            echo "sha=${sha}"
+            echo "size=${size}"
+            echo "version=${version}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_url=$(gh release create \
+            "${{ steps.prepare.outputs.tag }}" \
+            "publish/${{ steps.prepare.outputs.apk_name }}" \
+            "publish/${{ steps.prepare.outputs.apk_name }}.sha256" \
+            --target "$GITHUB_SHA" \
+            --title "iGPSPORT同步助手 ${{ steps.prepare.outputs.version }} 新 UI 构建" \
+            --notes-file release-notes.md \
+            --prerelease)
+          echo "Release URL: ${release_url}" | tee -a "$GITHUB_STEP_SUMMARY"

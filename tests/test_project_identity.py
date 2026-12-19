@@ -30,6 +30,10 @@ def test_branding_package_and_artifact_identity():
     assert app.APP_SUBTITLE == "iGPSPORT ↔ Intervals.icu"
     assert __version__ == "1.1.0"
 
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "1.1.0" in readme
+    assert "app.intervalssync.igpsport" in readme
+
 
 def test_android_permissions_are_minimal():
     permissions = _pyproject()["tool"]["flet"]["android"]["permission"]
@@ -135,7 +139,7 @@ def test_no_sponsor_config_or_obsolete_screenshots_remain():
     assert not (ROOT / "docs/img").exists()
 
 
-def test_android_workflow_targets_minimal_branch_and_new_identity():
+def test_android_workflow_targets_rebrand_branch_and_new_identity():
     workflow = (
         ROOT / ".github/workflows/build-android-apk.yml"
     ).read_text(encoding="utf-8")
@@ -145,6 +149,25 @@ def test_android_workflow_targets_minimal_branch_and_new_identity():
     assert "iGPSPORT同步助手" in workflow
     assert "versionName" in workflow
     assert "intervalssync-android-apk" in workflow
+    assert "uv run pytest -q" in workflow
+    assert "publish-prerelease" in workflow
+    assert "gh release create" in workflow
+    assert "--prerelease" in workflow
+    assert "GITHUB_RUN_ATTEMPT" in workflow
+    assert "--clobber" not in workflow
+
+
+def test_legacy_android_package_has_no_runtime_or_build_references():
+    legacy_package = "com.lihui2110." + "intervalssync"
+    paths = [
+        ROOT / "pyproject.toml",
+        ROOT / "uv.lock",
+        * (ROOT / "src").rglob("*.py"),
+        * (ROOT / "tests").rglob("*.py"),
+        * (ROOT / ".github/workflows").glob("*.yml"),
+    ]
+    for path in paths:
+        assert legacy_package not in path.read_text(encoding="utf-8"), path
 
 
 def test_license_is_retained():
