@@ -493,7 +493,6 @@ def build_sync_view(
         *,
         primary: bool,
         icon: str | None = None,
-        direction: str | None = None,
     ) -> ft.FilledButton | ft.OutlinedButton:
         if primary:
             content = ft.Row(
@@ -536,37 +535,20 @@ def build_sync_view(
                 style=style,
             )
         else:
-            main_row_controls: list[ft.Control] = []
+            content_controls: list[ft.Control] = []
             if icon:
-                main_row_controls.append(ft.Icon(icon, size=20))
-            main_row_controls.append(
+                content_controls.append(ft.Icon(icon, size=20))
+            content_controls.append(
                 ft.Text(
                     label,
-                    size=13,
+                    size=14,
                     weight=ft.FontWeight.W_600,
                 )
             )
-            content_controls: list[ft.Control] = [
-                ft.Row(
-                    spacing=7,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    controls=main_row_controls,
-                )
-            ]
-            if direction:
-                content_controls.append(
-                    ft.Text(
-                        direction,
-                        size=9,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                        text_align=ft.TextAlign.CENTER,
-                        no_wrap=False,
-                    )
-                )
-            content = ft.Column(
-                spacing=1,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            content = ft.Row(
+                spacing=8,
+                alignment=ft.MainAxisAlignment.CENTER,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=content_controls,
             )
             style = ft.ButtonStyle(
@@ -575,12 +557,12 @@ def build_sync_view(
                 side=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT),
                 shape=ft.RoundedRectangleBorder(radius=18),
                 padding=ft.Padding(
-                    theme.SPACE_SM, 9, theme.SPACE_SM, 9
+                    theme.SPACE_MD, 10, theme.SPACE_MD, 10
                 ),
             )
             button = ft.OutlinedButton(
                 content=content,
-                height=66,
+                height=54,
                 style=style,
             )
         button.expand = True
@@ -591,13 +573,11 @@ def build_sync_view(
         "仅同步骑行活动",
         primary=False,
         icon=ft.Icons.DIRECTIONS_BIKE_ROUNDED,
-        direction="iGPSPORT → Intervals.icu",
     )
     workout_button = _action_button(
         "仅推送训练课程",
         primary=False,
         icon=ft.Icons.CALENDAR_MONTH_ROUNDED,
-        direction="Intervals.icu → iGPSPORT",
     )
     action_buttons: list[ft.FilledButton | ft.OutlinedButton] = [
         one_click_button,

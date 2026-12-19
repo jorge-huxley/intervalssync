@@ -168,8 +168,6 @@ def test_sync_view_has_new_layout_top_expanded_log_and_brand_buttons(
         "失败数量",
         "跳过数量",
         "一键双向同步",
-        "iGPSPORT → Intervals.icu",
-        "Intervals.icu → iGPSPORT",
     ):
         assert expected in strings
 
@@ -184,6 +182,8 @@ def test_sync_view_has_new_layout_top_expanded_log_and_brand_buttons(
         "里程碑",
         "LIFETIME SYNCS",
         "关于",
+        "iGPSPORT → Intervals.icu",
+        "Intervals.icu → iGPSPORT",
     ):
         assert all(forbidden not in value for value in strings), forbidden
 
@@ -213,6 +213,12 @@ def test_sync_view_has_new_layout_top_expanded_log_and_brand_buttons(
     assert primary.style.color[ft.ControlState.DEFAULT] == "#FFFFFF"
     assert _find_button(view, "仅同步骑行活动").disabled is False
     assert _find_button(view, "仅推送训练课程").disabled is False
+    for label in ("仅同步骑行活动", "仅推送训练课程"):
+        secondary = _find_button(view, label)
+        assert isinstance(secondary, ft.OutlinedButton)
+        assert isinstance(secondary.content, ft.Row)
+        assert secondary.content.alignment == ft.MainAxisAlignment.CENTER
+        assert secondary.height == 54
     assert _metric_value(view, "成功数量") == "0"
     assert _metric_value(view, "失败数量") == "0"
     assert _metric_value(view, "跳过数量") == "0"
