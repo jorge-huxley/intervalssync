@@ -116,6 +116,12 @@ uvx --python 3.13 intervalssync@latest --version
 uvx --python 3.13 intervalssync@latest sync --json
 ```
 
+### Install with pip
+
+With Python 3.13 or newer, `pip install intervalssync` installs the headless CLI
+without Flet. For the desktop app, use Python 3.13 and run
+`pip install "intervalssync[gui]"`, then launch `intervalssync-gui`.
+
 ## Run from source
 
 Requires [uv](https://docs.astral.sh/uv/).

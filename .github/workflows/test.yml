@@ -19,7 +19,26 @@ jobs:
         uses: astral-sh/setup-uv@v6
 
       - name: Install dependencies (incl. dev group)
-        run: uv sync
+        run: uv sync --locked
 
       - name: Run tests
         run: uv run pytest -q
+
+  headless:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install the CLI without development or GUI dependencies
+        run: |
+          uv venv --python 3.14
+          uv pip install . pytest
+      - name: Check the installed CLI and run tests without Flet
+        run: |
+          source .venv/bin/activate
+          python -c "from importlib.util import find_spec; assert all(find_spec(m) is None for m in ('flet', 'flet_permission_handler', 'flet_secure_storage'))"
+          intervalssync upload-workouts --help
+          pytest -q --ignore-glob='tests/test_gui_*.py' \
+            --ignore=tests/test_activity_checkpoints.py \
+            --ignore=tests/test_secrets.py \
+            --ignore=tests/test_support_gamification.py
