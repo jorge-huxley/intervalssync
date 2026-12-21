@@ -186,31 +186,19 @@ def _num(value: Any) -> float | None:
 
 
 def _map_power_target(step: dict[str, Any]) -> dict[str, Any] | None:
-    resolved = step.get("_power")
-    if isinstance(resolved, dict):
-        start = _num(resolved.get("start"))
-        end = _num(resolved.get("end"))
-        value = _num(resolved.get("value"))
-        min_v = start if start is not None else value
-        max_v = end if end is not None else value
-        if min_v is None and max_v is None:
-            return None
-        min_v = int(min_v if min_v is not None else max_v)
-        max_v = int(max_v if max_v is not None else min_v)
-        if min_v > max_v:
-            min_v, max_v = max_v, min_v
-        return {
-            "unit": "PowerCustom",
-            "value": 0,
-            "minValue": min_v,
-            "maxValue": max_v,
-        }
-
     power = step.get("power")
-    if not isinstance(power, dict):
-        return None
+    if isinstance(power, dict) and str(power.get("units") or "").lower() == "%ftp":
+        target = _power_range_target(power, "PercentOfFTP")
+        if target is not None:
+            return target
 
-    units = str(power.get("units") or "").lower()
+    watts = step.get("_power")
+    if not isinstance(watts, dict):
+        watts = power
+    return _power_range_target(watts, "PowerCustom") if isinstance(watts, dict) else None
+
+
+def _power_range_target(power: dict[str, Any], unit: str) -> dict[str, Any] | None:
     start = _num(power.get("start"))
     end = _num(power.get("end"))
     value = _num(power.get("value"))
@@ -223,18 +211,10 @@ def _map_power_target(step: dict[str, Any]) -> dict[str, Any] | None:
     if min_v > max_v:
         min_v, max_v = max_v, min_v
 
-    if units == "%ftp":
-        return {
-            "unit": "PercentOfFTP",
-            "minValue": min_v,
-            "maxValue": max_v,
-        }
-    return {
-        "unit": "PowerCustom",
-        "value": 0,
-        "minValue": min_v,
-        "maxValue": max_v,
-    }
+    target = {"unit": unit, "minValue": min_v, "maxValue": max_v}
+    if unit == "PowerCustom":
+        target["value"] = 0
+    return target
 
 
 def _map_hr_target(step: dict[str, Any]) -> dict[str, Any] | None:
