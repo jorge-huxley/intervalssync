@@ -35,6 +35,13 @@ they're safe to run anywhere. Please add or update tests for any behavior you
 change; the same suite runs in CI on every pull request and must pass before a
 change can be merged.
 
+The default dev group includes the GUI extra. To check a headless installation
+without changing your development environment, run:
+
+```bash
+uv run --isolated --no-dev --python 3.14 intervalssync upload-workouts --help
+```
+
 ## Project layout
 
 See `CLAUDE.md` for the full picture:

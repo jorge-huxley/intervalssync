@@ -83,8 +83,7 @@ def test_icu_workout_doc_maps_simple_ftp_step():
     assert step["type"] == "Step"
     assert step["length"] == {"unit": "Second", "value": 3600}
     assert step["intensityTarget"] == {
-        "unit": "PercentOfFtp",
-        "value": 0,
+        "unit": "PercentOfFTP",
         "minValue": 100,
         "maxValue": 100,
     }
@@ -229,7 +228,27 @@ def test_icu_workout_doc_rejects_ramp_before_any_remote_write():
         )
 
 
-def test_icu_workout_doc_prefers_resolved_power_watts():
+@pytest.mark.parametrize(
+    "power, expected",
+    [
+        ({"value": 95, "units": "%FTP"}, {"unit": "PercentOfFTP", "minValue": 95, "maxValue": 95}),
+        ({"units": "%ftp"}, {"unit": "PowerCustom", "value": 0, "minValue": 266, "maxValue": 266}),
+        ({"value": 4, "units": "zone"}, {"unit": "PowerCustom", "value": 0, "minValue": 266, "maxValue": 266}),
+    ],
+)
+def test_power_target_with_resolved_watts(power, expected):
+    assert workout._map_power_target({"power": power, "_power": {"value": 266}}) == expected
+
+
+def test_read_back_matches_legacy_and_current_ftp_range_shapes():
+    assert workout._target_shape({
+        "unit": "PercentOfFtp", "value": 0, "minValue": 35, "maxValue": 55,
+    }) == workout._target_shape({
+        "unit": "PercentOfFTP", "minValue": 35, "maxValue": 55,
+    })
+
+
+def test_icu_workout_doc_preserves_ftp_ramp_with_resolved_watts():
     doc = {
         "steps": [
             {
@@ -245,10 +264,9 @@ def test_icu_workout_doc_prefers_resolved_power_watts():
     step = body["data"]["structure"][0]
     assert step["intensityClass"] == "WarmUp"
     assert step["intensityTarget"] == {
-        "unit": "PowerCustom",
-        "value": 0,
-        "minValue": 98,
-        "maxValue": 154,
+        "unit": "PercentOfFTP",
+        "minValue": 35,
+        "maxValue": 55,
     }
 
 
@@ -389,7 +407,7 @@ def test_verify_custom_workout_compares_secondary_target_and_ignores_ids(monkeyp
     [
         {"unit": "Power", "value": 3},
         {"unit": "PowerCustom", "value": 0, "minValue": 150, "maxValue": 180},
-        {"unit": "PercentOfFtp", "value": 0, "minValue": 92, "maxValue": 105},
+        {"unit": "PercentOfFTP", "minValue": 92, "maxValue": 105},
         {"unit": "HeartRate", "value": 4},
         {
             "unit": "HeartRateCustom",

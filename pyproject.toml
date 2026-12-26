@@ -7,20 +7,22 @@ description = "Sync cycling activities from iGPSPORT or Bryton Active to interva
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.13"
 dependencies = [
     "dropbox>=12.0.2",
-    # Pin exact: `flet build` resolves deps from pyproject (not uv.lock). A
-    # newer Python `flet` with an older Flutter client (or vice versa) breaks
-    # the wire protocol and the packaged app stays on a black screen.
-    "flet==0.86.1",
-    "flet-permission-handler==0.86.1",
-    "flet-secure-storage==0.86.1",
     "garmin-fit-sdk>=21.208.0",
     "packaging>=26.2",
     "platformdirs>=4.0",
     "requests>=2.33.1",
     "websocket-client>=1.8.0",
+]
+
+[project.optional-dependencies]
+# Match the Flutter client exactly to avoid wire protocol mismatches.
+gui = [
+    "flet==0.86.1",
+    "flet-permission-handler==0.86.1",
+    "flet-secure-storage==0.86.1",
 ]
 
 [project.urls]
@@ -32,10 +34,10 @@ Issues = "https://github.com/jorge-huxley/intervalssync/issues"
 intervalssync = "intervalssync.cli:main"
 
 [project.gui-scripts]
-intervalssync-gui = "intervalssync.gui.app:main"
+intervalssync-gui = "intervalssync.gui:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "intervalssync[gui]"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -58,6 +60,17 @@ company = "intervalssync"
 # Reverse-DNS app identifier (Android package / iOS bundle id). No hyphens
 # allowed in the segments. Change if you fork.
 bundle_id = "io.github.jorgehuxley.intervalssync"
+
+# Flet 0.86 builds from project.dependencies plus platform dependencies.
+# Installed extras are invisible to the bundler. Keep these in sync with gui.
+[tool.flet.windows]
+dependencies = ["flet==0.86.1", "flet-permission-handler==0.86.1", "flet-secure-storage==0.86.1"]
+
+[tool.flet.macos]
+dependencies = ["flet==0.86.1", "flet-permission-handler==0.86.1", "flet-secure-storage==0.86.1"]
+
+[tool.flet.android]
+dependencies = ["flet==0.86.1", "flet-permission-handler==0.86.1", "flet-secure-storage==0.86.1"]
 
 # Android permissions baked into AndroidManifest.xml by `flet build apk`.
 # MANAGE_EXTERNAL_STORAGE ("all files access") + the legacy storage perms let

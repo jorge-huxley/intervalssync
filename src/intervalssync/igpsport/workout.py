@@ -262,11 +262,18 @@ def fetch_custom_workout_detail(
 def _target_shape(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         return None
-    return {
+    target = {
         key: value[key]
         for key in ("unit", "value", "minValue", "maxValue")
         if key in value
     }
+    if target.get("unit") in {"PercentOfFTP", "PercentOfFtp"} and (
+        "minValue" in target and "maxValue" in target
+    ):
+        target["unit"] = "PercentOfFTP"
+        if target.get("value") == 0:
+            target.pop("value")
+    return target
 
 
 def _structure_shape(value: Any) -> list[dict[str, Any]] | None:
@@ -395,31 +402,25 @@ def _integer(value: Any, *, field: str, positive: bool = False) -> int:
 
 
 def _map_power_target(step: dict[str, Any]) -> dict[str, Any] | None:
-    resolved = step.get("_power")
-    if isinstance(resolved, dict):
-        start = _num(resolved.get("start"))
-        end = _num(resolved.get("end"))
-        value = _num(resolved.get("value"))
-        min_v = start if start is not None else value
-        max_v = end if end is not None else value
-        if min_v is None and max_v is None:
-            return None
-        min_v = int(min_v if min_v is not None else max_v)
-        max_v = int(max_v if max_v is not None else min_v)
-        if min_v > max_v:
-            min_v, max_v = max_v, min_v
-        return {
-            "unit": "PowerCustom",
-            "value": 0,
-            "minValue": min_v,
-            "maxValue": max_v,
-        }
-
     power = step.get("power")
-    if not isinstance(power, dict):
-        return None
+    if isinstance(power, dict) and str(power.get("units") or "").lower() == "%ftp":
+        target = _power_range_target(power, "PercentOfFTP")
+        if target is not None:
+            return target
 
-    units = str(power.get("units") or "").lower()
+    watts = step.get("_power")
+    if not isinstance(watts, dict):
+        if isinstance(power, dict):
+            units = str(power.get("units") or "").lower()
+            if units == "%ftp":
+                return None
+            if units not in {"w", "watt", "watts"}:
+                raise UnsupportedWorkoutError(f"unsupported power units: {units or 'missing'}")
+        watts = power
+    return _power_range_target(watts, "PowerCustom") if isinstance(watts, dict) else None
+
+
+def _power_range_target(power: dict[str, Any], unit: str) -> dict[str, Any] | None:
     start = _num(power.get("start"))
     end = _num(power.get("end"))
     value = _num(power.get("value"))
@@ -432,21 +433,10 @@ def _map_power_target(step: dict[str, Any]) -> dict[str, Any] | None:
     if min_v > max_v:
         min_v, max_v = max_v, min_v
 
-    if units == "%ftp":
-        return {
-            "unit": "PercentOfFtp",
-            "value": 0,
-            "minValue": min_v,
-            "maxValue": max_v,
-        }
-    if units not in {"w", "watt", "watts"}:
-        raise UnsupportedWorkoutError(f"unsupported power units: {units or 'missing'}")
-    return {
-        "unit": "PowerCustom",
-        "value": 0,
-        "minValue": min_v,
-        "maxValue": max_v,
-    }
+    target = {"unit": unit, "minValue": min_v, "maxValue": max_v}
+    if unit == "PowerCustom":
+        target["value"] = 0
+    return target
 
 
 def _map_hr_target(step: dict[str, Any]) -> dict[str, Any] | None:
